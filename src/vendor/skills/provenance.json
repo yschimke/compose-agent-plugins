@@ -1,54 +1,54 @@
 {
   "$comment": "Written by scripts/update-skills.py. Do not edit the vendored skills; scripts/check_generated.py checks them against this file.",
-  "commit": "2d2a3a72ae3fc1b5b3dae49fe7ddb4367002f9ce",
+  "commit": "023725d17f8c1524c95e5d9f14ee7345dcfc45b4",
   "files": {
     "android-simulator/SKILL.md": {
       "mode": "100644",
-      "sha256": "bba6c8d24d6c637339bede5a3e7031d5283895ea7af417447ac33834390ffca9"
+      "sha256": "611a9bb2cc0b8aad227e616b5fb6034d6431e63270e171a2370448cfb5413a9a"
     },
     "android-simulator/references/simulator-iterate.md": {
       "mode": "100644",
-      "sha256": "82990d90fa890c2f2a9778dcbbfd0c1c944d2c0b83ef467004752c1225c66b58"
+      "sha256": "f7d7c545214b3171fff0980f46a9d2cb6e1b59bd5a95ce8031c02a025bc80751"
     },
     "android-simulator/references/simulator-network.md": {
       "mode": "100644",
-      "sha256": "533dc28c91ea66cf46a16f4bcb53bb50adbb94d27e92a5d1b62c4899b3aa92f9"
+      "sha256": "a96d935aaaca2d190bdefa51c287b924019b6ef6280ea88d191fa30f37f56522"
     },
     "android-simulator/references/simulator-tests.md": {
       "mode": "100644",
-      "sha256": "f163442f6f758994919ad174c7e4c581f5b910917f495290804a61f5dec8af7c"
+      "sha256": "1c9e3c7b83e235f9b0dcdbbcaee65652df90f5f74fdd45463d49e52d4c048625"
     },
     "android-simulator/references/simulator-wear.md": {
       "mode": "100644",
-      "sha256": "6687f703235048f0920854431a31d1ab236fc324838cb7bbd4802816bd738e99"
+      "sha256": "9154f8e0a05e6b3be87856224d7b6e1b1ea056d8696728f2f4896b6849d04428"
     },
     "android-simulator/references/simulator.md": {
       "mode": "100644",
-      "sha256": "1b833fb7eded720e4b2da56021a840475d0faaa775ede8beda4b15b67d29b7c9"
+      "sha256": "f92261d5d2210617ea25c31267eefda6897b49a748e949f79b1c9f6008d4369b"
     },
     "compose-catalog/SKILL.md": {
       "mode": "100644",
-      "sha256": "3d8bb87085dd60fd6fe5f3d6ded18fe7996a59f7abe9f35cf0003a9a81bb58a8"
+      "sha256": "a96a6defb9cd11b4833c62c6004b7d2dd8f32345cefd4dfd10423d333f4d4256"
     },
     "compose-catalog/references/catalog-mcp.md": {
       "mode": "100644",
-      "sha256": "b02597a49d3c4345d37f3ed3662595e9eaaea8bc34e78fbb7b0bf21354c6efbd"
+      "sha256": "a47c4575a12dc544cc9a3956cbb6fa8392e5d20adf751d6e1b2156aef6e08785"
     },
     "compose-catalog/references/server-access.md": {
       "mode": "100644",
-      "sha256": "001c4fde043d1e61c8e4a2efc0630298331948822a767967cff6b21cfa7e1f04"
+      "sha256": "107a9879db6f8fa06e93668280a6cc4713ede56b70f0565a25b3874931b59298"
     },
     "compose-design-review/SKILL.md": {
       "mode": "100644",
-      "sha256": "06c0d4c3eb47e396f710222d9412eafdfddc2c4d5e02b6955ba897cce4cfebe6"
+      "sha256": "5ec6c6c7ea5fb77e1b350b035f51754f5475261ec97b6b61b46bbe4baf207a14"
     },
     "compose-design-review/references/a11y.md": {
       "mode": "100644",
-      "sha256": "f03e2dc707dbbeb42d409fe3c6d051349085f00c67d49e5d64ef8ad52a211c3b"
+      "sha256": "944547dd729cc1d283bf21e45f53c78278a4ef02adb632f2b928f12664dac7f5"
     },
     "compose-design-review/references/design-guidelines.md": {
       "mode": "100644",
-      "sha256": "645e9d9240dfe720fd59eeb1350a6aba538be65de6620767a1407f0deede8dce"
+      "sha256": "897d1494d122edc0807d781817fe8a3a56c345cd371b8a27758b159545bb799e"
     },
     "compose-preview-ci/SKILL.md": {
       "mode": "100644",
@@ -56,7 +56,7 @@
     },
     "compose-preview-ci/references/cost-and-scoping.md": {
       "mode": "100644",
-      "sha256": "2b3521d21ab8c8225ef20be38a45c7a6efb2f1fc5e69c4b435c481e37c1c95e4"
+      "sha256": "fef0a859a27b647df20d016c9d52a6477937f365293961ed9382f11838818168"
     },
     "compose-preview-ci/references/fork-prs.md": {
       "mode": "100644",
@@ -64,19 +64,19 @@
     },
     "compose-preview-review/SKILL.md": {
       "mode": "100644",
-      "sha256": "e0624925ef7b8659ed46da335e88d7e2591d3c7d2aa14f892bf73677a213bb5a"
+      "sha256": "f8b7921e885178b23638b4547643ca17b16ca9c832e33a5bbcffa943445cfc63"
     },
     "compose-preview-review/references/agent-audits.md": {
       "mode": "100644",
-      "sha256": "8354f5fc0f2f42fd19fb9d6abd6586506f2f1508e5ba65d3a24f7b90aa2b5ca6"
+      "sha256": "0a6797f240d986ce95c7582e66d98f7f989efef1693b3b3494cd78082ce470dd"
     },
     "compose-preview-review/references/agent-pr.md": {
       "mode": "100644",
-      "sha256": "cd66a4f462276296520da8417186be31e23c32ee81fcc90ec35e7d5cee7b1a07"
+      "sha256": "45a5dc39e930767d043482612aafbe3f5f62bd79eb749b31558a4dfcda6bacc4"
     },
     "compose-preview-review/references/ci-agent-sessions.md": {
       "mode": "100644",
-      "sha256": "f7cfa2d6604f37de5f5903afaae68551565a806984ae8474bcdbd07da763c751"
+      "sha256": "3a7f0154e7a98efc9f799460ce48ddbd16fbb0bedc9126dba06306eedb19ab75"
     },
     "compose-preview-review/references/design-parity-lifecycle.md": {
       "mode": "100644",
@@ -84,11 +84,11 @@
     },
     "compose-preview-review/references/mcp-review.md": {
       "mode": "100644",
-      "sha256": "7e8dba81e53a513be7676c083299d86840c49dae7dc8d72865a41d433fa6ab8d"
+      "sha256": "22881ae8cfb56761d5a5e71a129e88dd625fe1aeadff3e41f142ceb1e69cee28"
     },
     "compose-preview-review/references/stability.md": {
       "mode": "100644",
-      "sha256": "205382b3054a425665a88f374e8f1197c243dcbbea8d520f83c78d6765b58966"
+      "sha256": "28f279b24eff56f48f6fdac2625db06e6e8e963b2a21d300afb6b429394d4285"
     },
     "compose-preview-review/scripts/run-agent-audit-samples.py": {
       "mode": "100755",
@@ -100,23 +100,23 @@
     },
     "compose-preview/SKILL.md": {
       "mode": "100644",
-      "sha256": "7957006a7f400e2355645deba42e762e007f574b5c810c4533ae438683b0c12b"
+      "sha256": "4e602d284b5d989f53c683c6f1e21fbb611dd0836149b0d785443f81392fbb77"
     },
     "compose-preview/references/agent-cloud.md": {
       "mode": "100644",
-      "sha256": "d95cae613d23022ee1080ec105680e3b19f42379d472c2bc18a5b389b0bd9d97"
+      "sha256": "224800a4cde2639cb2aac4cf87503079b7713fdb7ef096719c3e1bb9c9434267"
     },
     "compose-preview/references/agent-loop.md": {
       "mode": "100644",
-      "sha256": "b07942752b4d0bc7761c3943555cc3684f0271118b7042a993e883111b57a121"
+      "sha256": "02f4642f34947b57fa15284c74f7af1b416d379b23d4aff0410763e81160db4b"
     },
     "compose-preview/references/capture-modes.md": {
       "mode": "100644",
-      "sha256": "2e53c29269ff4c96e834d83a7907129b4086a67c3be8d72ab022aa681f64756f"
+      "sha256": "e5b9485344390f0d03998bb459c91aed7986a297d83b6bd5be897f22ba184e64"
     },
     "compose-preview/references/cli.md": {
       "mode": "100644",
-      "sha256": "1f3efee8cf40548a858c37ae4a3e07c1ed410f8e39f079c1f9d8ae835cf34dc9"
+      "sha256": "d98a30b47b3acaf4614295bb44f8bd0a22e37bd82c7bc8e0f3fe2b92628bf79a"
     },
     "compose-preview/references/cmp-shared.md": {
       "mode": "100644",
@@ -132,19 +132,19 @@
     },
     "compose-preview/references/mcp.md": {
       "mode": "100644",
-      "sha256": "f01b64a3314cbe0594f39f21914632003a67ec673e2b97e76a7316d275cb66e4"
+      "sha256": "429bc7e3771330de8d52038dee00ba5e1c880b26e842483c9e6bd371cf0e95cc"
     },
     "compose-preview/references/override-knobs.md": {
       "mode": "100644",
-      "sha256": "78c710099ac8c6c085449b23f6bf135fde0ca86475fe5a756ad8c23fe6d40d13"
+      "sha256": "4b1f1fe76295681406343c09a9a66e22ebd4fb563718fe977607ef7fe1cbe1b2"
     },
     "compose-preview/references/permissions.md": {
       "mode": "100644",
-      "sha256": "e6be5c3dc41737683cf61b1ee9a0ea25907c0fcd5da6436cfe1b89adf6d41914"
+      "sha256": "c04aa15bea58e81cca531b345c750557c008524867bce55e3979217ecf51337f"
     },
     "compose-preview/references/remote-compose.md": {
       "mode": "100644",
-      "sha256": "c0475717f58756e881706098ba5c44462ff37b29e2b0fc0e20597c58ed233cf7"
+      "sha256": "1acfb89c1876c470832fcb5e2934781e62e155cf0db03afc9302dbf4ac292589"
     },
     "compose-preview/references/resource-previews.md": {
       "mode": "100644",
@@ -152,11 +152,11 @@
     },
     "compose-preview/references/runtime-permissions.md": {
       "mode": "100644",
-      "sha256": "8480d42abc41ad5d7e311df18123f75ec0bb443ecb525eb0279250a04a027fea"
+      "sha256": "9dd3bab127f03ae9a963495b8e6af6768b61296e8da2b89f0efaf706a79012e9"
     },
     "compose-preview/references/setup.md": {
       "mode": "100644",
-      "sha256": "7e82e8c0f9ce0f9601f0c7b612f44476a2a14e18eea6b977fa8ce00d3f9da4cf"
+      "sha256": "f7f1009bce033bfd2855b6c40417dcc584144461a72064820f516efe7d568b5d"
     },
     "compose-preview/references/state-hoisting.md": {
       "mode": "100644",
@@ -172,7 +172,7 @@
     },
     "compose-preview/references/wear-ui.md": {
       "mode": "100644",
-      "sha256": "4e7147707ad8c4dd86a2404fc23ce5faa822d2696f139ee960902cc0e704becf"
+      "sha256": "83842445e58cf37dfad2accfe415f86dae4bd49bd01dc47b0a5663ce7a10db6d"
     },
     "compose-preview/scripts/compose-preview": {
       "mode": "100755",
@@ -180,7 +180,7 @@
     },
     "compose-ui-builder/SKILL.md": {
       "mode": "100644",
-      "sha256": "c751d2a83773b98205ed97b2558d0189425819fd18b65eed175b34a4c3805293"
+      "sha256": "aa17e72c1e61910fd7102c412763b7a7200fa9f73022eed64a09571d948ad994"
     },
     "compose-ui-builder/references/access-and-editing.md": {
       "mode": "100644",
@@ -200,11 +200,11 @@
     },
     "compose-ui-builder/references/local-design-to-code.md": {
       "mode": "100644",
-      "sha256": "9037164b03dcd0df7f773c06796ec4c1f2ca6e8661aae3a6340b660ae4675856"
+      "sha256": "67de1a9ec1fbaf63513335ca82289d8034044f624f1d75cf079f3732c8b72430"
     },
     "compose-ui-builder/references/local-host.md": {
       "mode": "100644",
-      "sha256": "9968e2d96c0fe02b164daa8785c9bdbfe992d87ef31408098744048a9ed1e797"
+      "sha256": "84f50276383de36265caa6d3971457b6865fc6c4ed34e7763f7925244357ff26"
     },
     "compose-ui-builder/references/m3-catalog.md": {
       "mode": "100644",

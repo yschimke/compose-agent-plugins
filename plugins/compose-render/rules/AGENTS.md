@@ -26,7 +26,7 @@ workflows themselves are in the `compose-preview` and `compose-ui-builder` skill
   `compose-preview launch --project <dir> --live --adb` with `[Android Device Hub](sidecar://android-cli-plugin/device-hub/)`
   when testing standalone ADB flows.
 - **Design reviews:** delegate with `invoke_subagent(TypeName="self")`, not the packaged
-  `design-reviewer` type or `define_subagent`, and start the task with `Follow ~/.gemini/config/plugins/compose-preview/agents/design-reviewer.md: review only, no edits; local previews through compose-preview-mcp or the CLI, never the catalog server; return its compact verdict. Subject: <preview or design>.`
+  `design-reviewer` type or `define_subagent`, and start the task with `Follow ~/.gemini/config/plugins/compose-render/agents/design-reviewer.md: review only, no edits; local previews through compose-preview-mcp or the CLI, never the catalog server; return its compact verdict. Subject: <preview or design>.`
 - **UI Builder designs:** before finishing work on one, run `compose-preview design status` once
   and report unacknowledged comments or unsaved temporary copies (R3, R4).
 

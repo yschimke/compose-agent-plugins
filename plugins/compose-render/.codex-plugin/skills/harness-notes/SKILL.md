@@ -26,12 +26,13 @@ call and a short reply.
 (chat surfaces, Antigravity, CLI print modes): post its list and contact sheet and wait for a number.
 `ui_builder_await_decision` with `waitSeconds: 0` is the poll for hosts that cannot hold a call open.
 
-**Requested design review.** Load the `compose-preview` skill's
+**Requested design review.** Load the `compose-design-review` skill's
 [catalog guidelines checklist](https://github.com/yschimke/skills/blob/main/skills/compose-design-review/references/design-guidelines.md).
 Claude Code, and OpenCode after `opencode-install.py`: use the packaged `design-reviewer` when it
 is discoverable and delegation is allowed. Antigravity: `invoke_subagent(TypeName="self")` (it keeps
-the plugin's MCP servers) with `Follow ~/.gemini/config/plugins/compose-preview/agents/design-reviewer.md: review only, no edits; local previews through compose-preview-mcp or the CLI, never the catalog server; return its compact verdict. Subject: <preview or design>.`;
-with only `compose-catalogs` installed there is no such file, so hand it the checklist. Never
+the plugin's MCP servers) with `Follow ~/.gemini/config/plugins/compose-render/agents/design-reviewer.md: review only, no edits; local previews through compose-preview-mcp or the CLI, never the catalog server; return its compact verdict. Subject: <preview or design>.`;
+with only a catalog plugin (`compose-catalogs`, `compose-ui-builder`) installed there is no such
+file, so hand it the checklist. Never
 `define_subagent` (no plugin MCP servers). Codex, catalog-only installs and hosts without
 delegation: run the checklist in the current context; never stop at a failed agent lookup. Use
 the host's own tool names. Return the compact verdict, coverage and real evidence links on every

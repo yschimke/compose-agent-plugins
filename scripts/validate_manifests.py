@@ -33,7 +33,10 @@ from generate import (
     render_antigravity_manifest,
     render_claude_manifest,
     render_codex_manifest,
+    agent_home,
     codex_skill_config,
+    for_plugin,
+    render_claude_agent,
     render_cursor_manifest,
     render_gemini_extension,
     render_hooks,
@@ -41,6 +44,7 @@ from generate import (
     render_opencode_bundle,
     render_portable_agent,
     render_registry_server,
+    skill_file_bytes,
     skill_files,
     validate_apps,
 )
@@ -440,8 +444,9 @@ def validate_agent_tools(path: Path, plugins: list[dict[str, object]]) -> None:
             raise ValueError(f"{path}: {tool} is not a tool of the local compose-preview server")
 
 
-def validate_skill_copy(target: Path, skill: str) -> None:
-    """A generated skill directory must be its source directory, file for file and mode for mode."""
+def validate_skill_copy(target: Path, skill: str, plugin_name: str) -> None:
+    """A generated skill directory must be its source directory, file for file and mode for mode
+    (this repository's own skills with their `plugins/<name>/` paths made the owning plugin's)."""
     expected = skill_files(skill)
     actual = {
         path.relative_to(target).as_posix(): path
@@ -455,7 +460,7 @@ def validate_skill_copy(target: Path, skill: str) -> None:
         )
     for relative, source in expected.items():
         copy = actual[relative]
-        if copy.read_bytes() != source.read_bytes():
+        if copy.read_bytes() != skill_file_bytes(skill, source, plugin_name):
             raise ValueError(f"{copy}: generated copy differs from {source.relative_to(ROOT)}")
         if bool(copy.stat().st_mode & 0o111) != bool(source.stat().st_mode & 0o111):
             raise ValueError(f"{copy}: executable bit differs from {source.relative_to(ROOT)}")
@@ -574,7 +579,7 @@ def main() -> None:
         if expected_codex_files != actual_codex_files:
             raise ValueError(f"{name}: Codex skills do not match the selected set")
         for path in expected_codex_files:
-            validate_skill_copy(path.parent, path.parent.name)
+            validate_skill_copy(path.parent, path.parent.name, agent_home(plugin))
         if codex != expected_codex:
             raise ValueError(f"{root}/.codex-plugin/plugin.json does not match the Codex contract")
         apps = validate_apps(name, plugin.get("apps", {}), plugin.get("mcp", []))
@@ -586,7 +591,8 @@ def main() -> None:
             raise ValueError(f"{root} contains stale app configuration")
         rules_copy = root / RULES_TARGET
         if plugin.get("rules"):
-            if rules_copy.read_bytes() != (RULES_SOURCE_ROOT / f"{plugin['rules']}.md").read_bytes():
+            rules_source = (RULES_SOURCE_ROOT / f"{plugin['rules']}.md").read_text(encoding="utf-8")
+            if rules_copy.read_text(encoding="utf-8") != for_plugin(rules_source, agent_home(plugin)):
                 raise ValueError(f"{rules_copy}: generated copy differs from src/rules/{plugin['rules']}.md")
         elif rules_copy.exists():
             raise ValueError(f"{root} contains stale rules")
@@ -596,7 +602,9 @@ def main() -> None:
             agent_source = AGENT_SOURCE_ROOT / f"{agent}.md"
             claude_copy = root / CLAUDE_AGENT_DIR / f"{agent}.md"
             portable_copy = root / PORTABLE_AGENT_DIR / f"{agent}.md"
-            if claude_copy.read_bytes() != agent_source.read_bytes():
+            if claude_copy.read_text(encoding="utf-8") != render_claude_agent(
+                agent_source.read_text(encoding="utf-8"), plugin
+            ):
                 raise ValueError(
                     f"{claude_copy}: generated copy differs from {agent_source.relative_to(ROOT)}"
                 )
@@ -610,7 +618,7 @@ def main() -> None:
             validate_agent_tools(claude_copy, plugins)
         for skill_path in expected_skills:
             validate_skill(skill_path)
-            validate_skill_copy(skill_path.parent, skill_path.parent.name)
+            validate_skill_copy(skill_path.parent, skill_path.parent.name, agent_home(plugin))
         assets = plugin.get("assets", [])
         if not isinstance(assets, list) or not all(isinstance(asset, str) for asset in assets):
             raise ValueError(f"{name}.assets must be a list of strings")

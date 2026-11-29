@@ -62,25 +62,16 @@ are named for what they do — previews — and nobody installs them through an 
 
 ### CLI
 
-**`compose-render`** is the compose-ai-tools distribution with only the commands that are its own:
+**`compose-render`** is the compose-ai-tools distribution, cut down to the commands that are its
+own and then simplified; the full reasoning is in
+[The `compose-render` command line](#the-compose-render-command-line) below. It drops every
+launcher: `ReleasedDistribution.SERVER`, `.MCP` and `.SIMULATOR`, and the provisioning code
+behind them, go once the deprecation window closes. `mcp serve` is the one launcher that stays,
+because the plugin's MCP config names it and the MCP binary lives in another repository; the
+alternative (the plugin names `compose-render-mcp` directly) is an open question.
 
-```
-compose-render  render | list | show | show-resources | doctor
-                inspect   a11y diff-semantics devices extensions guidelines review history
-                          history-manifest profile rc
-                capture   render-matrix render-cases record bundle
-                setup     provision pin init-script auth bazel buck self-update
-                mcp       install | doctor          (registers compose-render's MCP server only)
-                build-host --stdio                  (spawned by the preview server; stays here)
-```
-
-It drops every launcher. `ReleasedDistribution.SERVER`, `.MCP` and `.SIMULATOR`, and the
-provisioning code behind them, go once the deprecation window closes. `mcp serve` is the one
-launcher that stays, because the plugin's MCP config names it and the MCP binary lives in another
-repository; the alternative (the plugin names `compose-render-mcp` directly) is an open question.
-
-`share-preview` stays with render (it uploads a render); `serve`, `browse`, `design` and `a2ui`
-become `compose-preview-server <command>` directly, which is already the binary they exec.
+`serve`, `browse`, `design`, `a2ui`, `auth` and `rc upload` talk to a preview server, so they
+become `compose-preview-server <command>`, which is already the binary the first four exec.
 
 **`android-simulator`** needs no new CLI, only three additions in its own repository:
 `android-simulator mcp serve` (the `simulator_*` tools, moved from compose-preview-mcp and now
@@ -220,9 +211,132 @@ The cross-repository train in
 gets shorter for the simulator: android-simulator → this repository, with compose-preview-mcp off
 the path.
 
+## The `compose-render` command line
+
+Moving the commands to a new name is the moment to cut them down, because nobody has a script
+against `compose-render` yet. The rule for the cut:
+
+> **The CLI does the simple things a person or a CI job asks for. Anything more complex goes
+> through the MCP server.**
+
+"Simple" means one render, check or setup step that takes a handful of flags and gives an exit
+code. "More complex" means scripted interaction, a cross-product of settings, override knobs, data
+products, a model in the loop, or anything a person tunes over several rounds. Those features stay;
+they leave the CLI for `compose-render`'s MCP tools (`render_matrix`, `record_preview`,
+`render_preview` overrides, the data products, `history_diff`), where an agent does the tuning and
+the structured result saves it from parsing text.
+
+### What is there today
+
+Measured on compose-ai-tools `main`:
+
+- **36 commands, most with two names.** Every grouped command answers to both
+  `compose-preview <group> <command>` and its bare name, and `launch` is a third name for
+  `android-simulator`. `inspect` holds nine unrelated commands.
+- **368 distinct `--flags`** across `cli/`, and **39 `COMPOSE_PREVIEW_*` environment variables**.
+  `bazel` reads 31 flags, `bundle` 29, `guidelines` 28.
+- **Three commands for one render.** `render` renders and copies one match with `--output`;
+  `show` renders and prints id, path, sha256 and `changed`; `show-resources` does the same for
+  XML resources. `render-matrix` is a fourth way, with axes.
+- **Five preview selectors with their own rules.** `--preview`, `--id`, `--filter`, `--id-file`
+  and `--target` intersect, except in `record`, where a fixed priority applies, and in
+  `history`, where `--preview` means an exact id instead.
+- **Names that collide.** `--format` is the image format for `render` and the video encoder for
+  `record`. `render` writes to `--output` and `record` to `--out`. `profile` is a command, and
+  `--profile` is a `guidelines` flag meaning something else. Exit code 3 means "no previews
+  matched" everywhere except `review`, where it means "waiting for the agent's replies".
+- **Hidden state.** `~/.compose-preview/settings.json`, which the MCP server's `settings_update`
+  writes, fills in defaults for `render-matrix` and `record` but not for `render` or `show`.
+- **Host- and pipeline-specific commands in the general surface.** `--link` prints ChatGPT and
+  Codex deep links; `history-manifest` only exists for the publishing pipeline; `extensions` and
+  `devices` only list what other flags accept.
+- **The model tuning is in the flags.** `guidelines` exposes provider sorting, latency and
+  throughput preferences, stream and idle timeouts, concurrency, reasoning effort, an experimental
+  checker and a re-check model.
+
+### The proposed surface
+
+```
+compose-render render  [<preview>…] [--module <m>] [--format png|svg] [-o <path>]
+                       [--json] [--changed-only]
+compose-render list    [previews|devices|resources]       [--json]
+compose-render check   a11y|guidelines [<preview>…]       [--fail-on errors|warnings] [--json]
+compose-render diff    <base> <head>                      [--fail-on-change] [--json]
+compose-render doctor  [--deep]
+compose-render bundle  pack|inspect|extract|render|verify
+compose-render rc      compile|dump|header
+compose-render share   [<path>…]
+compose-render setup   [provision|pin|init-script|bazel|buck]
+compose-render mcp     serve|install|doctor
+compose-render self-update
+```
+
+Eleven commands, one name each, no groups. `build-host --stdio` stays, hidden from help, because
+the preview server spawns it.
+
+**Shared options**, the same meaning everywhere:
+
+| Option | Meaning | Replaces |
+| --- | --- | --- |
+| `<preview>…` | positional; the current `--preview` matching rule (id, `Class.function`, function name, or substring) | `--preview`, `--filter`, `--id`, `--id-file` |
+| `--exact` | the positionals are exact ids | `--id` |
+| `--module <m>` | unchanged | |
+| `--build-system auto\|gradle\|bazel\|buck`, `--target <label>` | unchanged | |
+| `-o`, `--output <path>` | one output path for every command | `--output`, `--out` |
+| `--json` | one envelope per command, versioned as today | `--json`, `--brief` (brief becomes the default shape) |
+| `--variant <name>`, `--gradle-arg <arg>` | unchanged | `--missing-renders` (a `-P` through `--gradle-arg`) |
+| `--rerun` | re-run every Gradle input task | `--force=<reason>` |
+| `-v` / `-vv` | progress lines / full Gradle output | `--progress`, `--verbose` |
+
+Exit codes become one table for every command: 0 success, 1 tool or build error, 2 a render failed
+or a `--fail-on` threshold tripped, 3 nothing matched, and 4 waiting for input (the guidelines
+prompt loop), which frees 3.
+
+The CLI ignores `~/.compose-preview/settings.json`. Settings an agent chose stay in the MCP
+server's session, and a CLI run renders what its flags say.
+
+### Where each command goes
+
+| Today | `compose-render` | Notes |
+| --- | --- | --- |
+| `render`, `show` | `render` | `render` always prints id, path, sha256 and `changed`; `-o` copies a single match; `--images` stays as terminal-only sugar |
+| `show-resources` | `list resources`, and `render` picks up resource previews | |
+| `list`, `devices` | `list previews`, `list devices` | |
+| `extensions` | `doctor` lists the available extensions | one place to ask "what does this install support" |
+| `a11y` | `check a11y` | |
+| `guidelines`, `review` | `check guidelines` | one command; `--backend auto` stays the default. Keeps `--backend`, `--model`, `--max-cost`, `--estimate` and `--guidelines`. The tuning flags move to a `guidelines.model` block in the project's guidelines config, which the MCP review tools read too |
+| `guidelines key`, `guidelines models` | `setup` reports the key's state; model listing moves to MCP | |
+| `diff-semantics` | `diff` | |
+| `history list\|read\|diff` | MCP `history_*` | browsing history is iterative; CI already diffs with `diff` |
+| `history-manifest` | the publishing workflow's own step | not a user command |
+| `render-matrix` | MCP `render_matrix` | a cross-product of axes is the case MCP was built for |
+| `record` | MCP `record_preview` | needs a script file and encoder knobs |
+| `render-cases` | a new MCP tool beside `render_matrix` | Remote Compose document sweeps |
+| `profile` | removed | a saved set of flags is a shell script or a CI step; MCP sessions keep their own settings |
+| `bundle` (16 subcommands) | `bundle pack\|inspect\|extract\|render\|verify` | the other eleven (`embed`, `sign`, `keygen`, `merge`, `split`, `repack`, `externalize`, `prepare`, `daemon`, `android`, `dwf`) are publishing-pipeline steps: still callable, hidden from help, and candidates to move into the publishing workflow. `render --bundle` and `--embed-deps` go, since `bundle pack` does the same |
+| `rc compile\|dump\|header` | `rc` | `rc upload` goes to `compose-preview-server` |
+| `share-preview` | `share` | gist or capture branch, as today |
+| `doctor --daemon` | `doctor --deep` | |
+| `provision`, `pin`, `init-script`, `bazel`, `buck` | `setup …` | `--server`, `--mcp` and `--xr` leave `provision` with the launchers |
+| `update` | `self-update` | updates this binary only |
+| `--link`, `--openai-plugin-id`, `--openai-marketplace` | removed | host-specific; the plugin for that host can build the link |
+| `--with-extension <id>` | removed from `render`; `check` turns on the extension it needs | other data products are MCP tools |
+| `serve`, `browse`, `ui-builder`, `design`, `a2ui`, `auth`, `mcp serve` (server binary), `android-simulator`, `launch`, `dwf-runtime` | not in `compose-render` | see [CLI](#cli) above |
+
+This removes most of `bazel`'s and `bundle`'s rarely used flags from help without deleting them:
+`setup bazel --help` and `bundle --help` keep their full references, and the top-level help lists
+only the shared options above.
+
+The `compose-preview` alias keeps every old command and flag for the deprecation window and
+translates each to the new form, printing the translation once, so a script's owner sees exactly
+what to change. Commands that moved to MCP print the tool to use instead, and keep running until
+the window ends.
+
 ## Order
 
-Every step is additive until step 5, so each can land and be reverted on its own.
+Every step is additive until step 5, so each can land and be reverted on its own. The
+command-line simplification lands with step 5, when the `compose-render` name ships, so no one
+learns the old commands under the new name.
 
 1. **Names: decided.** The render product is `compose-render`; `compose-preview` is the deprecated
    umbrella name, not kept for the narrowed product.

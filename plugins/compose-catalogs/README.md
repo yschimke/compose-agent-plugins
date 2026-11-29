@@ -22,7 +22,7 @@ install steps for each harness are in its
 - The registered Compose Preview app for Codex and ChatGPT. Its in-chat viewer
   shows preview-server renders and review controls; the full UI Builder remains
   the separate editor linked from that viewer.
-- The `compose-ui-builder` skill, copied unchanged from
+- The `compose-ui-builder`, `compose-catalog` and `compose-design-review` skills, copied unchanged from
   [`yschimke/skills`](https://github.com/yschimke/skills), and the
   `compose-catalogs-setup` onboarding skill.
 - The `harness-notes` skill, which summarizes the
@@ -32,7 +32,7 @@ install steps for each harness are in its
 
 It has no hooks and runs no local programs.
 
-For requested guidelines reviews, the `compose-ui-builder` skill's checklist
+For requested guidelines reviews, the `compose-design-review` skill's checklist
 works with this plugin alone, in the current context when no reviewer agent is
 available. Read published
 `guidelines/result` products or judge an advertised keyless UI Builder prompt;

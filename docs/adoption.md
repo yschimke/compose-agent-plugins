@@ -33,8 +33,9 @@ The same text everywhere; do not invent variants.
   URL `https://preview.coo.ee/mcp`. Only the UI Builder door and [host setup](host-setup.md)
   mention it.
 
-`compose-preview` is the only thing a coding agent installs: the `compose-preview` and
-`compose-ui-builder` skills, the local `compose-preview-mcp` server and the hosted
+`compose-preview` is the only thing a coding agent installs: the `compose-preview`,
+`compose-catalog`, `compose-design-review`, `android-simulator` and `compose-ui-builder` skills
+(the middle three split out of `compose-preview`), the local `compose-preview-mcp` server and the hosted
 `compose-preview-catalog` server. Docs never tell a coding agent to install `compose-catalogs`
 as well. Host-specific detail lives in [host setup](host-setup.md), linked as "other hosts", never
 inlined on a front door.

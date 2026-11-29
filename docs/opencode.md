@@ -110,7 +110,7 @@ all harnesses use one source of truth. Do not install a same-named local copy on
 top of them.
 
 For a design review, the default skills include the
-[catalog guidelines checklist](https://github.com/yschimke/skills/blob/main/skills/compose-preview/references/design-guidelines.md).
+[catalog guidelines checklist](https://github.com/yschimke/skills/blob/main/skills/compose-design-review/references/design-guidelines.md).
 With the bundle installed, delegate it to the `design-reviewer` subagent
 (`@design-reviewer`); otherwise run it in the current context. Discover the tools on the configured server; direct
 tool names use its prefix (for example
@@ -119,13 +119,16 @@ Mode interface when enabled. The checklist needs neither MCP Apps nor
 elicitation nor a provider key for agent judgment. See
 [review setup and fallbacks](design-guidelines-review.md).
 
-Alternatively, from a checkout of `yschimke/skills`, symlink the two skill
+Alternatively, from a checkout of `yschimke/skills`, symlink the five skill
 directories into OpenCode's global skill directory:
 
 ```sh
 mkdir -p ~/.config/opencode/skills
 ln -s "$(pwd)/skills/compose-preview" ~/.config/opencode/skills/compose-preview
 ln -s "$(pwd)/skills/compose-ui-builder" ~/.config/opencode/skills/compose-ui-builder
+ln -s "$(pwd)/skills/compose-catalog" ~/.config/opencode/skills/compose-catalog
+ln -s "$(pwd)/skills/compose-design-review" ~/.config/opencode/skills/compose-design-review
+ln -s "$(pwd)/skills/android-simulator" ~/.config/opencode/skills/android-simulator
 ```
 
 Run those commands from the `yschimke/skills` repository root. OpenCode also

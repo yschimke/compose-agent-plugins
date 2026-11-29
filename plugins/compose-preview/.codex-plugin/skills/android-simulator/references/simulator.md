@@ -3,9 +3,9 @@
 `compose-preview launch <app.apk>` runs an Android APK in Robolectric's simulator: a desktop
 window showing the app, or, with `--control stdio`, a JSON-lines channel an agent drives. No
 emulator, no device, no `adb`. The full reference (the protocol, every argument, how the dex
-conversion works) is compose-ai-tools'
-[`docs/SIMULATOR.md`](https://github.com/yschimke/compose-ai-tools/blob/main/docs/SIMULATOR.md);
-this page is the agent's subset. Two companion pages cover the larger areas:
+conversion works) is android-simulator's
+[`docs/SIMULATOR.md`](https://github.com/yschimke/android-simulator/blob/main/docs/SIMULATOR.md);
+this page is the agent's subset. Companion pages cover the larger areas:
 
 - [simulator-wear.md](./simulator-wear.md): a Wear OS app with its watch face, tiles and
   notifications, ambient mode and screen power, a paired phone and watch, and the agent playing
@@ -19,10 +19,13 @@ this page is the agent's subset. Two companion pages cover the larger areas:
 **Availability.** `launch` ships in CLI v2.75.0 with the commands below, adb equivalents, form
 factors, folds, multiple displays and `--pair`. The home screen (`--launcher`), the Wear system
 UI, `--network` and the radios, `--data-layer agent`, Wear ambient mode, `--fingerprint`,
-`--max-heap`, `--play-services`, the `ask` permission policy, `companion`, `restart` / `update` /
-`--standby`, live reload (`--project`, `reload`, `--live`) and `--adb` are on compose-ai-tools
-`main` and ship in the next CLI release after v2.75.0. The `simulator_*` MCP tools ship in the next
-[compose-preview-mcp](https://github.com/yschimke/compose-preview-mcp) release after v4.12.0. `simulator_adb`, and `adb` / `formFactor` on `simulator_launch`, also need
+`--max-heap`, `--play-services`, `--firebase-emulator` / `--firebase-project`, the `ask`
+permission policy, `companion`, `restart` / `update` / `--standby`, live reload (`--project`,
+`reload`, `--live`) and `--adb` live in
+[yschimke/android-simulator](https://github.com/yschimke/android-simulator). The `simulator_*` MCP
+tools ship in the next
+[compose-preview-mcp](https://github.com/yschimke/compose-preview-mcp) release after v4.12.0.
+`simulator_adb`, and `adb` / `formFactor` on `simulator_launch`, also need
 the CLI release that carries the `--adb` device event (compose-ai-tools #6313).
 Check `compose-preview launch --help` before relying on a flag.
 
@@ -32,7 +35,7 @@ Reach for `launch` when the question is about the **running app**, not one compo
 navigation between screens, a flow across activities, deep links, services and broadcasts,
 runtime-permission branches as the app really asks for them, foldable postures, a Wear app on a
 round display, or "does this APK start at all". For one composable's look, a `@Preview` render
-([SKILL.md](../SKILL.md)) is cheaper, deterministic and needs no APK.
+([SKILL.md](../../compose-preview/SKILL.md)) is cheaper, deterministic and needs no APK.
 
 | You want to check | Launch with | Then |
 | --- | --- | --- |
@@ -46,16 +49,21 @@ round display, or "does this APK start at all". For one composable's look, a `@P
 | one side of the sync, with scripted peer data | `--data-layer agent` | `dataLayer` actions ([simulator-wear.md](./simulator-wear.md#the-agent-as-the-peer)) |
 | a permission's deny, rationale or "don't ask again" path | `--control stdio` | `permissions {policy:"ask"}`, then `answer` ([below](#runtime-permissions)) |
 | the app's "Play services missing / outdated" path | `--play-services none` / `outdated` | `playServices` ([below](#google-play-services)) |
+| sign-in: saved passwords, passkeys, Sign in with Google, a biometric prompt | `--control stdio` | `credentials`, `auth`, `biometric` ([below](#sign-in-credentials-and-backup)) |
+| a move to a new phone: backup rules, zero-tap sign-in restore | `--screen-lock` | `backup`, `restore`, `restoreCredential` ([below](#sign-in-credentials-and-backup)) |
+| Firebase Auth/Firestore/RTDB/Storage/Functions, FCM, Remote Config | `--firebase-emulator auto` or `firebase.json` | `firebase` ([below](#firebase)) |
 | a code or resource edit, running | `--project <dir>` | `reload`, or `--live` ([simulator-iterate.md](./simulator-iterate.md#iterate-on-an-app-live-reload)) |
 | a cold start with existing data, a rebuilt APK | `--control stdio` | `restart`, `update` ([simulator-iterate.md](./simulator-iterate.md#restart-and-update)) |
 | an adb-only tool or Android Studio against it | `--adb` | `adb install`, `adb shell` ([simulator-iterate.md](./simulator-iterate.md#as-a-device---adb)) |
 
 What it cannot do (condensed from upstream's Constraints):
 
-- **No native code** (`.so`), **no Google Play services APIs** beyond the Wearable Data Layer.
-  Play services is reported installed ([below](#google-play-services)), but Maps, billing and the
-  fused location provider report `API_UNAVAILABLE`; the Data Layer is simulated only under `--pair`
-  or `--data-layer agent`. **No GPU content** (`SurfaceView`, `TextureView`, video, camera, GL).
+- **No native code** (`.so`), and **no real Google Play services**: Play services is reported
+  installed ([below](#google-play-services)), and its common clients are simulated in its place
+  (sign-in, Block Store, Restore Credentials, location, Maps, and more), not run. The Data Layer is
+  simulated only under `--pair` or `--data-layer agent`. Firebase works against the real Local Emulator Suite
+  (`--firebase-emulator`) plus local FCM, Remote Config, Analytics and Crashlytics support
+  ([below](#firebase)). **No GPU content** (`SurfaceView`, `TextureView`, video, camera, GL).
 - **One process, one task.** `am force-stop` / `pm clear` are partial: the `Application` and its
   singletons live on. For a truly clean start, `restart` (with `"keepData":false` for a clean
   install; [simulator-iterate.md](./simulator-iterate.md#restart-and-update)).
@@ -78,6 +86,7 @@ compose-preview launch app-debug.apk --control stdio --headless    # the agent, 
 compose-preview launch app-debug.apk --prepare                     # convert and cache only
 compose-preview launch app-debug.apk --launcher                    # over a home screen, with widgets
 compose-preview launch app-debug.apk --network offline             # start with no network
+compose-preview launch app-debug.apk --firebase-emulator auto      # wire to running Firebase emulators
 compose-preview launch phone.apk --pair wear.apk --control stdio   # a phone and its watch, paired
 compose-preview launch wear.apk --data-layer agent --control stdio # the agent plays the phone
 compose-preview launch --project ~/src/myapp --live --control stdio # build, then reload on save
@@ -105,7 +114,7 @@ with `--module`, `--variant`, `--live`, `--gradle-arg` ([simulator-iterate.md](.
 
 ## Driving it over MCP
 
-The local MCP server (`compose-preview mcp serve`; see [mcp.md](./mcp.md#apps-in-the-simulator-simulator_)) wraps
+The local MCP server (`compose-preview mcp serve`; see [mcp.md](../../compose-preview/references/mcp.md#apps-in-the-simulator-simulator_)) wraps
 `launch --control stdio` in nine tools:
 
 | Tool | Does |
@@ -192,7 +201,8 @@ matches. **Intents**: `{action, data, type, package, component, categories, flag
 | Notifications | `notifications` (what the app posted), `notification` {key, op: tap / action / reply / dismiss / snooze} |
 | Permissions | `permissions` {`policy`?: `grant`/`deny`/`ask`, `grant`?, `deny`?, `answer`?, `requestId`?, `reset`?} ([below](#runtime-permissions)) |
 | Companion devices | `companion` {`policy`?: `accept`/`reject`/`ask`, `answer`?, `requestId`?, `address`?, `disassociate`?} ([simulator-wear.md](./simulator-wear.md#companion-devices)) |
-| Play services | `playServices` {`state`?: `installed`/`none`/`outdated`/`disabled`/`invalid`} ([below](#google-play-services)) |
+| Play services | `playServices` {`state`?: `installed`/`none`/`outdated`/`disabled`/`invalid`} ([below](#google-play-services)); per API: `auth`, `blockstore`, `restoreCredential`, `gmsLocation`, `maps`, `billing`, `playCore`, `cast`, `nearby`, `pay`, `ads`, `scanner`, `referrer`, `healthConnect` |
+| Sign-in, backup | `credentials` {`policy`?, `answer`?, `save`?}, `auth` {`action`?, account fields, `authorized`?}, `biometric` {`policy`?, `answer`?, `secure`?}, `backup` {`to`, `transport`?}, `restore` {`from`?, `transport`?} ([below](#sign-in-credentials-and-backup)) |
 | Restart, reload | `restart` {`keepData`?}, `update` {`apk`, `keepData`?}, `reload` {`full`?, `keepData`?, `hotswap`?, `compile`?}, `snapshotData` {`to`} ([simulator-iterate.md](./simulator-iterate.md)) |
 | adb | `shell` {`command`: an adb shell line} |
 | Display, device | `qualifiers` {`+night`, `+fr-rFR`}, `resize`, `device`, `rotate`, `posture`, `fontScale`, `display`, `battery`, `location`, `timezone` |
@@ -246,14 +256,93 @@ waits.
 
 ### Google Play services
 
-The device reports Google Play services installed, so `isGooglePlayServicesAvailable` is
-`SUCCESS` and an app takes its Play-services path. Only availability is simulated: every API but
-the Wearable Data Layer (under `--pair` / `--data-layer agent`) fails with `API_UNAVAILABLE`. To
-test the app's error paths, `launch --play-services none|outdated|disabled|invalid` (MCP
+The device reports Google Play services installed (25.42), so `isGooglePlayServicesAvailable` is
+`SUCCESS` and an app takes its Play-services path. Play services itself does not run: its common
+clients are answered by simulated ones, each with a control command (the Commands table above),
+and the Wearable Data Layer under `--pair` / `--data-layer agent`. To test the app's error paths, `launch --play-services none|outdated|disabled|invalid` (MCP
 `playServices`), or while it runs `{"cmd":"playServices","state":"outdated"}`: every check then
 reports `SERVICE_MISSING`, `SERVICE_VERSION_UPDATE_REQUIRED`, `SERVICE_DISABLED` or
 `SERVICE_INVALID`, `getErrorDialog` builds Play services' own dialog, and the package broadcast a
 device sends goes out. An app that cached an earlier answer keeps it.
+
+### Sign-in, credentials and backup
+
+Upstream: [Prompts, sign-in and the
+keystore](https://github.com/yschimke/android-simulator/blob/main/docs/SIMULATOR.md#prompts-sign-in-and-the-keystore)
+and [Backup, restore and Restore
+Credentials](https://github.com/yschimke/android-simulator/blob/main/docs/SIMULATOR.md#backup-restore-and-restore-credentials).
+
+- **Credential Manager** (API 34+): a saved password is returned to a password request (`credentials`
+  `save` adds one); `{"cmd":"credentials","policy":"ask"}` makes each request a `credentials` event
+  to answer. **Sign in with Google** (`GetGoogleIdOption`, `GetSignInWithGoogleOption`) is answered
+  with the `auth` command's account (`simulator@example.com` by default): an ID token for the
+  request's server client id and nonce. `filterByAuthorizedAccounts` finds no account until it has
+  signed in once (`auth` `authorized: true` makes a returning user); `auth` `signOut` gives none.
+  Play services' older `GoogleSignIn` and One Tap use the same account.
+- **Biometric and screen lock**: `biometric` answers `BiometricPrompt` (`policy` `ask` / `succeed` /
+  `cancel`), and `secure: true` sets a screen lock. A launch has none: `--screen-lock` starts with
+  one, the only way to give an `--instrument` / `--android-test` run one.
+- **Restore Credentials** (zero-tap sign-in restoration): `CreateRestoreCredentialRequest` and
+  `GetRestoreCredentialOption` work, one restore key per app; a cloud-backed key needs a screen lock
+  (else `E2eeUnavailableException`). `restoreCredential` shows the keys. `--play-services outdated`
+  makes the app take its no-Restore-Credentials path, as a device with Play services older than 24.22
+  does.
+- **Backup**: `{"cmd":"backup","to":"/tmp/set","transport":"cloud"}` writes what auto backup would
+  take, by the manifest's `allowBackup`, `dataExtractionRules` (with
+  `disableIfNoEncryptionCapabilities`, which needs a screen lock) or `fullBackupContent`, and lists
+  every file included and excluded, with why. `transport` is `cloud`, `d2d` or `reinstall`; Block
+  Store entries and restore keys go with it as that transport carries them.
+- **Restore**: `{"cmd":"restore","from":"/tmp/set"}` starts the app on a new phone (a fresh JVM: an
+  empty keystore, no `noBackupFilesDir`), with the set's files, Block Store and restore key back,
+  and a full-backup agent's `onRestoreFinished` called first. Without `from` it backs up first.
+
+```
+→ {"cmd":"biometric","secure":true}
+→ {"cmd":"backup","to":"/tmp/set","transport":"cloud"}
+→ {"cmd":"restore","from":"/tmp/set"}
+→ {"cmd":"restoreCredential"}
+```
+
+Check a zero-tap restore by escrowing in a device test (run it with `--android-test`, with and
+without `--screen-lock`), then checking the app on a `restore`d phone is still signed in.
+
+### Firebase
+
+The simulator supports both **real Firebase Local Emulator Suite backends** and **local emulation**
+for Firebase services without an official emulator. Upstream:
+[Firebase](https://github.com/yschimke/android-simulator/blob/main/docs/SIMULATOR.md#firebase).
+
+- **Local Emulator Suite (`--firebase-emulator`).** Pass `--firebase-emulator auto` (discovers
+  running emulators via Emulator Hub `127.0.0.1:4400`), `hub=host:port`, explicit ports
+  (`auth=9099,firestore=8080,database=9000,storage=9199,functions=5001`), or a `firebase.json`
+  path (reuses a running Hub on its configured port, or starts `firebase emulators:start` and
+  tears it down on exit). `--firebase-project <id>` overrides the project ID (defaults to
+  `.firebaserc`, the app's `FirebaseOptions`, or `demo-simulator`). Bundled `FirebaseAuth`,
+  `FirebaseFirestore`, `FirebaseDatabase`, `FirebaseStorage`, and `FirebaseFunctions` (including
+  regional `FirebaseFunctions.getInstance("europe-west1")` clients) are wired via `useEmulator()`
+  before `Application.onCreate()`. Connections to `10.0.2.2` are also rewritten to `127.0.0.1`
+  automatically.
+- **Control channel (`firebase`).**
+  - Emulator admin: `status`, `connect`, `clear` (`service: "all"|"firestore"|"auth"|"database"`),
+    `authCreateUser`, `authListUsers`, `authOobCodes`, `authVerificationCodes`, `firestoreGet`,
+    `firestoreSet`, `firestoreDelete`, `databaseGet`, `databaseSet`.
+  - **FCM (local IPC):** `fcmToken`, `fcmRotateToken`, `fcmSend` (delivers `RECEIVE` / `NEW_TOKEN`
+    to the app's `FirebaseMessagingService`), `fcmMessages`, `fcmClear`.
+  - **Remote Config, Analytics, Crashlytics:** `remoteConfigSet`, `remoteConfigGet`,
+    `remoteConfigClear`, `analyticsEvents`, `analyticsClear`, `crashlytics`, `crashlyticsClear`.
+- **Sign in with Google into Firebase Auth** works end to end against the Auth emulator: the
+  simulator answers [Sign in with Google](#sign-in-credentials-and-backup) and the emulator accepts
+  its token, which nobody signs. Real Firebase rejects it, so the app stays signed out. Start
+  `firebase emulators:start --only auth --project <id>`, launch with `--firebase-emulator auth=9099
+  --firebase-project <id>`, sign in, then `authListUsers` shows the user with a `google.com` provider.
+
+```
+→ {"cmd":"firebase","action":"authCreateUser","email":"test@example.com","password":"password123"}
+→ {"cmd":"firebase","action":"firestoreSet","path":"items/1","fields":{"title":"Hello"}}
+→ {"cmd":"firebase","action":"fcmSend","data":{"type":"promo"},"notification":{"title":"Hi"}}
+→ {"cmd":"firebase","action":"remoteConfigSet","key":"new_home","value":true}
+→ {"cmd":"firebase","action":"analyticsEvents"}
+```
 
 ## adb equivalents
 
@@ -307,7 +396,7 @@ detection, `--qualifiers` the display.
   `ScalingLazyColumn` / `TransformingLazyColumn` scroll on; the scroll animates, so `wait` a second
   before the screenshot. The watch face, tiles, notifications, ambient mode and the Data Layer are
   on [simulator-wear.md](./simulator-wear.md). For single-screen checks,
-  [wear-ui.md](./wear-ui.md) previews are still cheaper.
+  [wear-ui.md](../../compose-preview/references/wear-ui.md) previews are still cheaper.
 - **Glimmer.** The app's projected activity starts instead of its phone launcher. Cards answer
   `tap`; focus navigation does not work (no touchpad).
 - **XR.** Home Space: spatial UI composes its 2D fallback (an `Orbiter` renders inline).
@@ -363,7 +452,7 @@ display's configuration; removing the display finishes its activities.
 and its **app widgets** and **shortcuts** exercised the way a launcher does. Use it to check a
 widget's sizes, updates and taps, or the app's behavior across `onStop` / `onRestart`, with no
 emulator. `--widget <provider>` (repeatable; implies `--launcher`) starts with one placed. Upstream:
-[Home screen and widgets](https://github.com/yschimke/compose-ai-tools/blob/main/docs/SIMULATOR.md#home-screen-and-widgets).
+[Home screen and widgets](https://github.com/yschimke/android-simulator/blob/main/docs/SIMULATOR.md#home-screen-and-widgets).
 
 ```
 → {"cmd":"home"}                                                    # app stops; the grid shows

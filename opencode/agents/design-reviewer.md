@@ -71,7 +71,7 @@ detailed findings at the home, using server comments for a server-homed design
 and its linked PR or issue for a repo-homed
 design. Use the canonical `compose-preview` or `compose-ui-builder` skill for
 the active surface and preserve every R1–R4 rule from `harness-notes`. Read the
-canonical [catalog guidelines checklist](https://github.com/yschimke/skills/blob/main/skills/compose-preview/references/design-guidelines.md)
+canonical [catalog guidelines checklist](https://github.com/yschimke/skills/blob/main/skills/compose-design-review/references/design-guidelines.md)
 from the installed `compose-preview` skill before a guidelines review. Keep
 its verdict schemas, coverage and evidence rules; do not duplicate catalog rules.
 Only publish discussion or review records when the task authorizes it.

@@ -2,7 +2,7 @@
 
 Run with the `compose-preview` plugin, which carries the canonical skills (or
 `compose-catalogs` for the catalog-only case). Use the
-[canonical checklist](https://github.com/yschimke/skills/blob/main/skills/compose-preview/references/design-guidelines.md).
+[canonical checklist](https://github.com/yschimke/skills/blob/main/skills/compose-design-review/references/design-guidelines.md).
 Run each case in Claude Code, Antigravity, Codex and OpenCode. Also run with
 no packaged reviewer, no MCP Apps/elicitation and only the catalog connection.
 The checklist must complete in the current context when delegation is absent.

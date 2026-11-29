@@ -30,9 +30,10 @@ second one. `https://ui.coo.ee/start` is the UI Builder start page for people, n
 
 ## Canonical workflow skills
 
-The `compose-preview` and `compose-ui-builder` skills are canonical in
-[yschimke/skills](https://github.com/yschimke/skills) and vendored, unchanged, into the
-`compose-preview` plugin (`compose-catalogs` carries `compose-ui-builder`). Installing the plugin
+The `compose-preview`, `compose-catalog`, `compose-design-review`, `android-simulator` and
+`compose-ui-builder` skills are canonical in [yschimke/skills](https://github.com/yschimke/skills)
+and vendored, unchanged, into the `compose-preview` plugin (`compose-catalogs` carries
+`compose-ui-builder`, `compose-catalog` and `compose-design-review`). Installing the plugin
 installs them; there is no separate skills bundle. Keep one copy: a second copy from
 `npx skills add` or a `~/.claude/skills/compose-preview` link next to the plugin loads each skill
 twice (see [skill install locations](#skill-install-locations)). The review skills
@@ -127,7 +128,7 @@ check script are in [Cursor](cursor.md).
 OpenCode has no plugin marketplace. From the Compose project root:
 
 ```sh
-npx skills add yschimke/skills --global --yes --skill compose-preview --skill compose-ui-builder
+npx skills add yschimke/skills --global --yes --skill compose-preview --skill compose-ui-builder --skill compose-catalog --skill compose-design-review --skill android-simulator
 curl -fsSL https://raw.githubusercontent.com/yschimke/compose-agent-plugins/main/scripts/opencode-install.py | python3 -
 compose-preview mcp install --opencode
 ```

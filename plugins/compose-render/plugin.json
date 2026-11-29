@@ -1,0 +1,25 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "author": {
+    "name": "Yuri Schimke"
+  },
+  "description": "Render and inspect your project's Compose @Previews locally, and review them against design guidelines and accessibility.",
+  "displayName": "Compose Render",
+  "homepage": "https://github.com/yschimke/compose-agent-plugins/tree/main/plugins/compose-render",
+  "keywords": [
+    "compose",
+    "preview",
+    "render",
+    "accessibility",
+    "android",
+    "design-review"
+  ],
+  "license": "Apache-2.0",
+  "logo": "assets/compose-preview-logo.png",
+  "name": "compose-render",
+  "repository": "https://github.com/yschimke/compose-agent-plugins",
+  "suggestedPrompts": [
+    "Render the Compose previews in this project."
+  ],
+  "version": "0.17.0"
+}

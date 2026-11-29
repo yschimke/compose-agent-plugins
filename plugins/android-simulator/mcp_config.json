@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "simulator": {
+      "args": [
+        "mcp",
+        "serve"
+      ],
+      "command": "android-simulator",
+      "tools": {
+        "simulator_launch": {
+          "eager": true
+        }
+      }
+    }
+  }
+}

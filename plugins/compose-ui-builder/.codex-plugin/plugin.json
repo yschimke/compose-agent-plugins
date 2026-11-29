@@ -1,0 +1,47 @@
+{
+  "author": {
+    "name": "Yuri Schimke"
+  },
+  "description": "Design Compose screens and Wear widgets in the UI Builder from the hosted Material 3 and Wear catalogs, with no local toolchain.",
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/compose-ui-builder-setup/SKILL.md"
+    }
+  },
+  "interface": {
+    "capabilities": [
+      "Interactive"
+    ],
+    "category": "Developer Tools",
+    "defaultPrompt": [
+      "Design a settings screen in the Compose UI Builder.",
+      "Show the available Compose component catalogs."
+    ],
+    "developerName": "Yuri Schimke",
+    "displayName": "Compose UI Builder",
+    "longDescription": "Design screens and Wear widgets in the Compose UI Builder from the hosted Material 3 and Wear catalogs, look up library components, review designs against their guidelines, and turn approved designs into Compose code.",
+    "shortDescription": "Design Compose screens from catalog components."
+  },
+  "keywords": [
+    "compose",
+    "ui-builder",
+    "design",
+    "catalog",
+    "material3",
+    "wear"
+  ],
+  "license": "Apache-2.0",
+  "mcpServers": {
+    "compose-preview-catalog": {
+      "env_http_headers": {
+        "X-Compose-Preview-Token": "COMPOSE_PREVIEW_TOKEN"
+      },
+      "type": "http",
+      "url": "https://preview.coo.ee/mcp"
+    }
+  },
+  "name": "compose-ui-builder",
+  "repository": "https://github.com/yschimke/compose-agent-plugins",
+  "skills": "./skills/",
+  "version": "0.17.0"
+}

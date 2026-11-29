@@ -1,0 +1,31 @@
+{
+  "author": {
+    "name": "Yuri Schimke"
+  },
+  "category": "developer-tools",
+  "description": "Run a whole Android, Wear OS, car or XR app in Robolectric's simulator, with no emulator or device, and drive it from your agent.",
+  "displayName": "Android Simulator",
+  "homepage": "https://github.com/yschimke/compose-agent-plugins/tree/main/plugins/android-simulator",
+  "keywords": [
+    "android",
+    "simulator",
+    "robolectric",
+    "apk",
+    "wear",
+    "testing"
+  ],
+  "license": "Apache-2.0",
+  "mcpServers": {
+    "android-simulator": {
+      "args": [
+        "mcp",
+        "serve"
+      ],
+      "command": "android-simulator"
+    }
+  },
+  "name": "android-simulator",
+  "repository": "https://github.com/yschimke/compose-agent-plugins",
+  "skills": "./skills/",
+  "version": "0.17.0"
+}

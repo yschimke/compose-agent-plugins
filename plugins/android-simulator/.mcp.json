@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "android-simulator": {
+      "args": [
+        "-c",
+        "PATH=\"$PATH:$HOME/.local/bin\"; export PATH; exec \"$0\" \"$@\"",
+        "android-simulator",
+        "mcp",
+        "serve"
+      ],
+      "command": "sh"
+    }
+  }
+}

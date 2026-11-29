@@ -259,7 +259,7 @@ def write_codex_skills(plugin_root: Path, plugin: dict[str, object]) -> None:
         return
     selected, _ = codex_skill_config(plugin)
     for skill in selected:
-        write_skill_directory(target / skill, skill)
+        write_skill_directory(target / skill, skill, agent_home(plugin))
 
 
 def skill_source(skill: str) -> Path:
@@ -294,26 +294,74 @@ def is_executable(path: Path) -> bool:
     return bool(path.stat().st_mode & 0o111)
 
 
-def write_skill_directory(target: Path, skill: str) -> None:
+# The plugin that ships the shared sources (agents, rules, this repository's own skills) by default.
+# Its name in a path or a Claude tool name becomes the owning plugin's when another plugin carries
+# them, so a targeted plugin never points at a plugin that may not be installed.
+SOURCE_PLUGIN = "compose-preview"
+
+
+def agent_home(plugin: dict[str, object]) -> str:
+    """The plugin whose `agents/` a shared source should point at: the plugin itself when it ships
+    agents, else the combined plugin, whose absence the sources already handle."""
+    return plugin["name"] if plugin.get("agents") else SOURCE_PLUGIN
+
+
+def for_plugin(text: str, plugin_name: str) -> str:
+    """A shared source's text as `plugin_name` ships it: its own `plugins/<name>/` paths."""
+    return text.replace(f"/plugins/{SOURCE_PLUGIN}/", f"/plugins/{plugin_name}/")
+
+
+def skill_file_bytes(skill: str, source: Path, plugin_name: str) -> bytes:
+    """One skill file as a plugin ships it. Vendored skills are copied byte for byte."""
+    data = source.read_bytes()
+    if skill_source(skill).parent == SKILL_SOURCE_ROOT and source.suffix == ".md":
+        return for_plugin(data.decode("utf-8"), plugin_name).encode("utf-8")
+    return data
+
+
+def write_skill_directory(target: Path, skill: str, plugin_name: str = SOURCE_PLUGIN) -> None:
     """Copy a whole skill directory, keeping the executable bit of its scripts."""
     for relative, source in skill_files(skill).items():
         output = target / relative
         output.parent.mkdir(parents=True, exist_ok=True)
-        output.write_bytes(source.read_bytes())
+        output.write_bytes(skill_file_bytes(skill, source, plugin_name))
         output.chmod(0o755 if is_executable(source) else 0o644)
 
 
-def write_skills(plugin_root: Path, skills: list[str]) -> None:
+def write_skills(plugin_root: Path, skills: list[str], home: str = SOURCE_PLUGIN) -> None:
     # skills/ is wholly generated, so a removed skill or file must not linger.
     import shutil
     target = plugin_root / "skills"
     if target.exists():
         shutil.rmtree(target)
     for skill in skills:
-        write_skill_directory(target / skill, skill)
+        write_skill_directory(target / skill, skill, home)
 
 
-def write_agent(plugin_root: Path, agent: str) -> None:
+def render_claude_agent(text: str, plugin: dict[str, object]) -> str:
+    """The shared agent as `plugin` ships it to Claude Code: its MCP tools renamed into the plugin's
+    namespace, and only for the servers the plugin declares."""
+    name = plugin["name"]
+    servers = {entry["name"] for entry in plugin.get("mcp", [])}
+    source_prefix = f"mcp__plugin_{SOURCE_PLUGIN}_"
+    lines = for_plugin(text, name).splitlines(keepends=True)
+    for index, line in enumerate(lines):
+        if not line.startswith("tools: "):
+            continue
+        tools = []
+        for tool in json.loads(line[len("tools: "):]):
+            if tool.startswith(source_prefix):
+                rest = tool[len(source_prefix):]
+                if not any(rest.startswith(f"{server}__") for server in servers):
+                    continue
+                tool = f"mcp__plugin_{name}_{rest}"
+            tools.append(tool)
+        lines[index] = "tools: " + json.dumps(tools) + "\n"
+        break
+    return "".join(lines)
+
+
+def write_agent(plugin_root: Path, agent: str, plugin: dict[str, object] | None = None) -> None:
     if not SKILL_NAME.fullmatch(agent):
         raise ValueError(f"invalid agent name: {agent}")
     source = AGENT_SOURCE_ROOT / f"{agent}.md"
@@ -322,7 +370,7 @@ def write_agent(plugin_root: Path, agent: str) -> None:
     text = source.read_text(encoding="utf-8")
     claude = plugin_root / CLAUDE_AGENT_DIR / f"{agent}.md"
     claude.parent.mkdir(parents=True, exist_ok=True)
-    claude.write_text(text, encoding="utf-8")
+    claude.write_text(render_claude_agent(text, plugin) if plugin else text, encoding="utf-8")
     portable = plugin_root / PORTABLE_AGENT_DIR / f"{agent}.md"
     portable.parent.mkdir(parents=True, exist_ok=True)
     portable.write_text(render_portable_agent(text, source.relative_to(ROOT)), encoding="utf-8")
@@ -352,7 +400,7 @@ def write_rules(plugin_root: Path, plugin_name: str, rules: object) -> None:
     if not source.is_file():
         raise ValueError(f"missing shared rules source: {source.relative_to(ROOT)}")
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
+    target.write_text(for_plugin(source.read_text(encoding="utf-8"), plugin_name), encoding="utf-8")
 
 
 def split_frontmatter(text: str, source: Path) -> tuple[dict[str, str], str]:
@@ -435,6 +483,14 @@ def render_opencode_bundle(
     bundle = source.get("opencode")
     if not isinstance(bundle, dict):
         raise ValueError("opencode must be an object")
+    # The bundle mirrors one combined plugin: register only the MCP servers of the plugins named in
+    # `mcpFrom` (every plugin when it is absent), so a targeted plugin's server is not added too.
+    mcp_from = bundle.get("mcpFrom")
+    if mcp_from is not None:
+        known = {plugin["name"] for plugin in plugins}
+        if not isinstance(mcp_from, list) or not mcp_from or not set(mcp_from) <= known:
+            raise ValueError("opencode.mcpFrom must be a non-empty list of plugin names")
+        plugins = [plugin for plugin in plugins if plugin["name"] in mcp_from]
     servers = {
         entry["name"]: plugin["name"] for plugin in plugins for entry in plugin.get("mcp", [])
     }
@@ -1251,14 +1307,14 @@ def main() -> None:
 
         root = ROOT / "plugins" / name
         write_readme(root, name)
-        write_skills(root, skills)
+        write_skills(root, skills, agent_home(plugin))
         codex_skills, codex_skills_path = codex_skill_config(plugin)
         write_codex_skills(root, plugin)
-        write_rules(root, name, plugin.get("rules"))
+        write_rules(root, agent_home(plugin), plugin.get("rules"))
         for directory in (PORTABLE_AGENT_DIR, CLAUDE_AGENT_DIR):
             synchronize_generated_agents(root, agents, directory)
         for agent in agents:
-            write_agent(root, agent)
+            write_agent(root, agent, plugin)
         synchronize_generated_sidecars(root, sidecars)
         for sidecar in sidecars:
             write_sidecar(root, sidecar)

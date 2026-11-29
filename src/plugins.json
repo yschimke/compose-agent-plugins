@@ -201,6 +201,201 @@
       }
     },
     {
+      "name": "compose-render",
+      "version": "0.17.0",
+      "description": "Render and inspect your project's Compose @Previews locally, and review them against design guidelines and accessibility.",
+      "keywords": [
+        "compose",
+        "preview",
+        "render",
+        "accessibility",
+        "android",
+        "design-review"
+      ],
+      "interface": {
+        "displayName": "Compose Render",
+        "shortDescription": "Render your Compose previews.",
+        "longDescription": "Render your project's Compose and Compose Multiplatform previews locally, verify UI edits, and review them against design guidelines and accessibility checks.",
+        "developerName": "Yuri Schimke",
+        "category": "Developer Tools",
+        "capabilities": [
+          "Interactive"
+        ],
+        "defaultPrompt": [
+          "Render the Compose previews in this project."
+        ]
+      },
+      "mcp": [
+        {
+          "name": "compose-preview-mcp",
+          "antigravityName": "cli",
+          "kind": "stdio",
+          "command": "compose-preview",
+          "args": [
+            "mcp",
+            "serve"
+          ],
+          "pathFallback": "$HOME/.local/bin",
+          "proxyScript": "scripts/mcp-proxy.mjs",
+          "eagerTools": [
+            "render_preview"
+          ]
+        }
+      ],
+      "skills": [
+        "compose-preview",
+        "compose-design-review",
+        "harness-notes",
+        "compose-render-setup"
+      ],
+      "onboardingSkill": "compose-render-setup",
+      "rules": "compose-preview",
+      "agents": [
+        "design-reviewer"
+      ],
+      "assets": [
+        "compose-preview-logo.png"
+      ],
+      "hooks": [
+        {
+          "event": "SessionStart",
+          "command": "scripts/session-start-summary.sh",
+          "matcher": "startup",
+          "timeout": 10
+        },
+        {
+          "event": "PostToolUse",
+          "command": "scripts/compose-edit-reminder.sh",
+          "matcher": "Edit|Write|MultiEdit|apply_patch",
+          "timeout": 5
+        },
+        {
+          "event": "Stop",
+          "command": "scripts/stop-gate.sh",
+          "timeout": 360
+        }
+      ],
+      "codexSkills": [
+        "compose-preview",
+        "compose-design-review",
+        "harness-notes",
+        "compose-render-setup"
+      ]
+    },
+    {
+      "name": "android-simulator",
+      "version": "0.17.0",
+      "description": "Run a whole Android, Wear OS, car or XR app in Robolectric's simulator, with no emulator or device, and drive it from your agent.",
+      "keywords": [
+        "android",
+        "simulator",
+        "robolectric",
+        "apk",
+        "wear",
+        "testing"
+      ],
+      "interface": {
+        "displayName": "Android Simulator",
+        "shortDescription": "Run an Android app without an emulator.",
+        "longDescription": "Launch an APK or a Gradle app module in Robolectric's simulator, then drive it, take screenshots and read its logs, with no emulator or device.",
+        "developerName": "Yuri Schimke",
+        "category": "Developer Tools",
+        "capabilities": [
+          "Interactive"
+        ],
+        "defaultPrompt": [
+          "Run this app in the Android simulator and show me its first screen."
+        ]
+      },
+      "mcp": [
+        {
+          "name": "android-simulator",
+          "antigravityName": "simulator",
+          "kind": "stdio",
+          "command": "android-simulator",
+          "args": [
+            "mcp",
+            "serve"
+          ],
+          "pathFallback": "$HOME/.local/bin",
+          "eagerTools": [
+            "simulator_launch"
+          ]
+        }
+      ],
+      "skills": [
+        "android-simulator",
+        "android-simulator-setup"
+      ],
+      "onboardingSkill": "android-simulator-setup"
+    },
+    {
+      "name": "compose-ui-builder",
+      "version": "0.17.0",
+      "description": "Design Compose screens and Wear widgets in the UI Builder from the hosted Material 3 and Wear catalogs, with no local toolchain.",
+      "keywords": [
+        "compose",
+        "ui-builder",
+        "design",
+        "catalog",
+        "material3",
+        "wear"
+      ],
+      "interface": {
+        "displayName": "Compose UI Builder",
+        "shortDescription": "Design Compose screens from catalog components.",
+        "longDescription": "Design screens and Wear widgets in the Compose UI Builder from the hosted Material 3 and Wear catalogs, look up library components, review designs against their guidelines, and turn approved designs into Compose code.",
+        "developerName": "Yuri Schimke",
+        "category": "Developer Tools",
+        "capabilities": [
+          "Interactive"
+        ],
+        "defaultPrompt": [
+          "Design a settings screen in the Compose UI Builder.",
+          "Show the available Compose component catalogs."
+        ]
+      },
+      "mcp": [
+        {
+          "name": "compose-preview-catalog",
+          "antigravityName": "catalog",
+          "kind": "http",
+          "url": "https://preview.coo.ee/mcp",
+          "headers": {
+            "X-Compose-Preview-Token": "${COMPOSE_PREVIEW_TOKEN:-}"
+          },
+          "envHeaders": {
+            "X-Compose-Preview-Token": "COMPOSE_PREVIEW_TOKEN"
+          },
+          "userConfigHeaders": {
+            "X-Compose-Preview-Token": "compose_preview_token"
+          },
+          "eagerTools": [
+            "catalog_render_preview"
+          ]
+        }
+      ],
+      "userConfig": {
+        "compose_preview_token": {
+          "type": "string",
+          "title": "Compose Preview token",
+          "description": "Optional access token for the hosted preview.coo.ee service. Leave it blank to use the service's interactive access grant.",
+          "sensitive": true
+        }
+      },
+      "skills": [
+        "compose-ui-builder",
+        "compose-catalog",
+        "compose-design-review",
+        "harness-notes",
+        "compose-ui-builder-setup"
+      ],
+      "onboardingSkill": "compose-ui-builder-setup",
+      "assets": [
+        "compose-preview-logo.png"
+      ]
+    },
+    {
       "name": "compose-review",
       "version": "0.17.0",
       "description": "Review Compose UI pull requests by rendering base and head, and set up CI that posts before/after previews.",
@@ -290,6 +485,9 @@
       "harness-notes"
     ],
     "plugins": [
+      "compose-preview"
+    ],
+    "mcpFrom": [
       "compose-preview"
     ]
   },

@@ -1,0 +1,52 @@
+{
+  "author": {
+    "name": "Yuri Schimke"
+  },
+  "description": "Render and inspect your project's Compose @Previews locally, and review them against design guidelines and accessibility.",
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./.codex-plugin/skills/compose-render-setup/SKILL.md"
+    }
+  },
+  "hooks": "./hooks/codex-hooks.json",
+  "interface": {
+    "capabilities": [
+      "Interactive"
+    ],
+    "category": "Developer Tools",
+    "defaultPrompt": [
+      "Render the Compose previews in this project."
+    ],
+    "developerName": "Yuri Schimke",
+    "displayName": "Compose Render",
+    "longDescription": "Render your project's Compose and Compose Multiplatform previews locally, verify UI edits, and review them against design guidelines and accessibility checks.",
+    "shortDescription": "Render your Compose previews."
+  },
+  "keywords": [
+    "compose",
+    "preview",
+    "render",
+    "accessibility",
+    "android",
+    "design-review"
+  ],
+  "license": "Apache-2.0",
+  "mcpServers": {
+    "compose-preview-mcp": {
+      "args": [
+        "-c",
+        "PATH=\"$PATH:$HOME/.local/bin\"; export PATH; if command -v node >/dev/null 2>&1 && [ -f \"$1\" ]; then exec node \"$@\"; fi; shift; exec \"$@\"",
+        "compose-preview-mcp-launcher",
+        "${CLAUDE_PLUGIN_ROOT}/scripts/mcp-proxy.mjs",
+        "compose-preview",
+        "mcp",
+        "serve"
+      ],
+      "command": "sh"
+    }
+  },
+  "name": "compose-render",
+  "repository": "https://github.com/yschimke/compose-agent-plugins",
+  "skills": "./.codex-plugin/skills/",
+  "version": "0.17.0"
+}

@@ -1,0 +1,27 @@
+{
+  "author": {
+    "name": "Yuri Schimke"
+  },
+  "description": "Design Compose screens and Wear widgets in the UI Builder from the hosted Material 3 and Wear catalogs, with no local toolchain.",
+  "displayName": "Compose UI Builder",
+  "keywords": [
+    "compose",
+    "ui-builder",
+    "design",
+    "catalog",
+    "material3",
+    "wear"
+  ],
+  "license": "Apache-2.0",
+  "name": "compose-ui-builder",
+  "repository": "https://github.com/yschimke/compose-agent-plugins",
+  "userConfig": {
+    "compose_preview_token": {
+      "description": "Optional access token for the hosted preview.coo.ee service. Leave it blank to use the service's interactive access grant.",
+      "sensitive": true,
+      "title": "Compose Preview token",
+      "type": "string"
+    }
+  },
+  "version": "0.17.0"
+}

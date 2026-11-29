@@ -18,7 +18,7 @@ library components and UI Builder designs from the hosted `compose-preview-catal
 is the same host as `preview.coo.ee/mcp`: use the installed entry, never add a second. R3 and R4
 apply to UI Builder designs, not plain preview renders. A first local render may return `pending`
 while the project starts: call again with the same arguments. Render options (`observe`, matrices,
-recording) are in the `compose-preview` skill; whole-app runs are in its `references/simulator.md`.
+recording) are in the `compose-preview` skill; whole-app runs are in the `android-simulator` skill.
 Keep a simple render short: in Antigravity follow `antigravity-viewer-card`; elsewhere, one render
 call and a short reply.
 

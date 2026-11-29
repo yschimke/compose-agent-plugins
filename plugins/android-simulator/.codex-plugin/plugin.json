@@ -1,0 +1,46 @@
+{
+  "author": {
+    "name": "Yuri Schimke"
+  },
+  "description": "Run a whole Android, Wear OS, car or XR app in Robolectric's simulator, with no emulator or device, and drive it from your agent.",
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/android-simulator-setup/SKILL.md"
+    }
+  },
+  "interface": {
+    "capabilities": [
+      "Interactive"
+    ],
+    "category": "Developer Tools",
+    "defaultPrompt": [
+      "Run this app in the Android simulator and show me its first screen."
+    ],
+    "developerName": "Yuri Schimke",
+    "displayName": "Android Simulator",
+    "longDescription": "Launch an APK or a Gradle app module in Robolectric's simulator, then drive it, take screenshots and read its logs, with no emulator or device.",
+    "shortDescription": "Run an Android app without an emulator."
+  },
+  "keywords": [
+    "android",
+    "simulator",
+    "robolectric",
+    "apk",
+    "wear",
+    "testing"
+  ],
+  "license": "Apache-2.0",
+  "mcpServers": {
+    "android-simulator": {
+      "args": [
+        "mcp",
+        "serve"
+      ],
+      "command": "android-simulator"
+    }
+  },
+  "name": "android-simulator",
+  "repository": "https://github.com/yschimke/compose-agent-plugins",
+  "skills": "./skills/",
+  "version": "0.17.0"
+}

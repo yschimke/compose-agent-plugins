@@ -18,6 +18,21 @@
       "source": "plugins/compose-catalogs"
     },
     {
+      "description": "Render and inspect your project's Compose @Previews locally, and review them against design guidelines and accessibility.",
+      "name": "compose-render",
+      "source": "plugins/compose-render"
+    },
+    {
+      "description": "Run a whole Android, Wear OS, car or XR app in Robolectric's simulator, with no emulator or device, and drive it from your agent.",
+      "name": "android-simulator",
+      "source": "plugins/android-simulator"
+    },
+    {
+      "description": "Design Compose screens and Wear widgets in the UI Builder from the hosted Material 3 and Wear catalogs, with no local toolchain.",
+      "name": "compose-ui-builder",
+      "source": "plugins/compose-ui-builder"
+    },
+    {
       "description": "Review Compose UI pull requests by rendering base and head, and set up CI that posts before/after previews.",
       "name": "compose-review",
       "source": "plugins/compose-review"

@@ -435,6 +435,14 @@ def render_opencode_bundle(
     bundle = source.get("opencode")
     if not isinstance(bundle, dict):
         raise ValueError("opencode must be an object")
+    # The bundle mirrors one combined plugin: register only the MCP servers of the plugins named in
+    # `mcpFrom` (every plugin when it is absent), so a targeted plugin's server is not added too.
+    mcp_from = bundle.get("mcpFrom")
+    if mcp_from is not None:
+        known = {plugin["name"] for plugin in plugins}
+        if not isinstance(mcp_from, list) or not mcp_from or not set(mcp_from) <= known:
+            raise ValueError("opencode.mcpFrom must be a non-empty list of plugin names")
+        plugins = [plugin for plugin in plugins if plugin["name"] in mcp_from]
     servers = {
         entry["name"]: plugin["name"] for plugin in plugins for entry in plugin.get("mcp", [])
     }

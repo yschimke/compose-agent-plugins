@@ -407,7 +407,8 @@ learns the old commands under the new name.
 2. **android-simulator: `mcp serve`.** Port the `simulator_*` tools, keeping their names and
    schemas so an agent sees no difference. compose-preview-mcp keeps its copy for now.
 3. **yschimke/skills: add the new skills** beside `compose-preview`, which is unchanged until step 5.
-4. **This repository: add the three plugins and per-plugin versions.** `compose-preview` is
+4. **This repository: add the three plugins and per-plugin versions.** The plugins are in (on the
+   shared version line for now); per-plugin release-please components follow in their own change. `compose-preview` is
    regenerated as the union. Front doors and the adoption doc move to "one install per intent".
 5. **Start the window.** Deprecation lines in the CLI aliases, the plugin's SessionStart notice,
    the `compose-preview` skill becomes a stub, `install.sh` stops installing it by default,

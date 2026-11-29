@@ -1,0 +1,26 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "author": {
+    "name": "Yuri Schimke"
+  },
+  "description": "Design Compose screens and Wear widgets in the UI Builder from the hosted Material 3 and Wear catalogs, with no local toolchain.",
+  "displayName": "Compose UI Builder",
+  "homepage": "https://github.com/yschimke/compose-agent-plugins/tree/main/plugins/compose-ui-builder",
+  "keywords": [
+    "compose",
+    "ui-builder",
+    "design",
+    "catalog",
+    "material3",
+    "wear"
+  ],
+  "license": "Apache-2.0",
+  "logo": "assets/compose-preview-logo.png",
+  "name": "compose-ui-builder",
+  "repository": "https://github.com/yschimke/compose-agent-plugins",
+  "suggestedPrompts": [
+    "Design a settings screen in the Compose UI Builder.",
+    "Show the available Compose component catalogs."
+  ],
+  "version": "0.17.0"
+}

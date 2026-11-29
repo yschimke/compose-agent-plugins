@@ -71,6 +71,21 @@ MCP server `https://preview.coo.ee/mcp` directly. Don't install both:
   `compose-catalog` and `compose-design-review` skills and,
   in Codex and ChatGPT, the registered Compose Preview app, for hosts with no
   shell or Java.
+- **Targeted plugins**, one per tool, for an agent that needs only one of them
+  ([product split](docs/product-split.md)). Install any combination; none
+  duplicates another's server:
+  - **`compose-render`**: render and review your project's previews (the local
+    server, the `compose-preview` and `compose-design-review` skills, the render
+    hooks). Needs the `compose-preview` CLI and Java 17.
+  - **`android-simulator`**: run a whole app with no emulator (the
+    `android-simulator mcp serve` server and the `android-simulator` skill).
+    Needs `android-simulator` from a release after v0.6.0, and Java 21.
+  - **`compose-ui-builder`**: design screens from the hosted catalogs (the
+    hosted server, the `compose-ui-builder`, `compose-catalog` and
+    `compose-design-review` skills). Needs nothing local.
+
+  `compose-preview` stays the default install until the targeted plugins
+  replace it.
 - **`compose-review`** (optional): the `compose-preview-review` and
   `compose-preview-ci` skills, to review Compose UI pull requests and set up CI
   that posts before/after previews. Your agent offers it when it is relevant.

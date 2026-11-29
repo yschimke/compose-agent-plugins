@@ -1,0 +1,37 @@
+{
+  "agents": "./agents/",
+  "author": {
+    "name": "Yuri Schimke"
+  },
+  "category": "developer-tools",
+  "description": "Render and inspect your project's Compose @Previews locally, and review them against design guidelines and accessibility.",
+  "displayName": "Compose Render",
+  "homepage": "https://github.com/yschimke/compose-agent-plugins/tree/main/plugins/compose-render",
+  "hooks": {
+    "hooks": {},
+    "version": 1
+  },
+  "keywords": [
+    "compose",
+    "preview",
+    "render",
+    "accessibility",
+    "android",
+    "design-review"
+  ],
+  "license": "Apache-2.0",
+  "logo": "./assets/compose-preview-logo.png",
+  "mcpServers": {
+    "compose-preview-mcp": {
+      "args": [
+        "mcp",
+        "serve"
+      ],
+      "command": "compose-preview"
+    }
+  },
+  "name": "compose-render",
+  "repository": "https://github.com/yschimke/compose-agent-plugins",
+  "skills": "./skills/",
+  "version": "0.17.0"
+}

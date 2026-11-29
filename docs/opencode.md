@@ -119,13 +119,16 @@ Mode interface when enabled. The checklist needs neither MCP Apps nor
 elicitation nor a provider key for agent judgment. See
 [review setup and fallbacks](design-guidelines-review.md).
 
-Alternatively, from a checkout of `yschimke/skills`, symlink the two skill
+Alternatively, from a checkout of `yschimke/skills`, symlink the five skill
 directories into OpenCode's global skill directory:
 
 ```sh
 mkdir -p ~/.config/opencode/skills
 ln -s "$(pwd)/skills/compose-preview" ~/.config/opencode/skills/compose-preview
 ln -s "$(pwd)/skills/compose-ui-builder" ~/.config/opencode/skills/compose-ui-builder
+ln -s "$(pwd)/skills/compose-catalog" ~/.config/opencode/skills/compose-catalog
+ln -s "$(pwd)/skills/compose-design-review" ~/.config/opencode/skills/compose-design-review
+ln -s "$(pwd)/skills/android-simulator" ~/.config/opencode/skills/android-simulator
 ```
 
 Run those commands from the `yschimke/skills` repository root. OpenCode also

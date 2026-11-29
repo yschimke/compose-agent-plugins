@@ -128,7 +128,7 @@ check script are in [Cursor](cursor.md).
 OpenCode has no plugin marketplace. From the Compose project root:
 
 ```sh
-npx skills add yschimke/skills --global --yes --skill compose-preview --skill compose-ui-builder
+npx skills add yschimke/skills --global --yes --skill compose-preview --skill compose-ui-builder --skill compose-catalog --skill compose-design-review --skill android-simulator
 curl -fsSL https://raw.githubusercontent.com/yschimke/compose-agent-plugins/main/scripts/opencode-install.py | python3 -
 compose-preview mcp install --opencode
 ```

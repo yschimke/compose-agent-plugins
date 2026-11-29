@@ -16,7 +16,8 @@ directory (default $XDG_CONFIG_HOME/opencode, else ~/.config/opencode):
 Then it adds the two MCP servers and the rendered-PNG read permission to opencode.json, keeping
 every existing key and entry. A JSONC file, or one with comments, is never rewritten: the
 snippet to merge by hand is printed instead. The canonical skills come from yschimke/skills:
-  npx skills add yschimke/skills --global --yes --skill compose-preview --skill compose-ui-builder
+  npx skills add yschimke/skills --global --yes --skill compose-preview --skill compose-ui-builder \
+    --skill compose-catalog --skill compose-design-review --skill android-simulator
 """
 
 from __future__ import annotations
@@ -141,7 +142,9 @@ def main() -> int:
     options = parser.parse_args()
     status = install(options.config_dir, read_bundle(options.ref), options.dry_run)
     print("Next: install the canonical skills if you haven't, then restart OpenCode:")
-    print("  npx skills add yschimke/skills --global --yes --skill compose-preview --skill compose-ui-builder")
+    print("  npx skills add yschimke/skills --global --yes --skill compose-preview "
+          "--skill compose-ui-builder --skill compose-catalog --skill compose-design-review "
+          "--skill android-simulator")
     print("Check with: opencode agent list (design-reviewer) and opencode mcp list")
     return status
 

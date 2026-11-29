@@ -23,7 +23,13 @@ from pathlib import Path
 
 HOME = Path.home()
 LOGS = Path(os.environ.get("TMPDIR", "/tmp")) / "opencode-check"
-SKILLS = ("compose-preview", "compose-ui-builder")
+SKILLS = (
+    "compose-preview",
+    "compose-ui-builder",
+    "compose-catalog",
+    "compose-design-review",
+    "android-simulator",
+)
 SERVERS = ("compose-preview-mcp", "compose-preview-catalog")
 MIN_V1 = (1, 18)
 results = []
@@ -76,7 +82,7 @@ def check_skills(opencode: str) -> None:
         present = (root / skill / "SKILL.md").is_file()
         report("ok" if present else "FIX", f"skill {skill} in {root}" if present else
                f"skill {skill} missing: npx skills add yschimke/skills --global --yes "
-               "--skill compose-preview --skill compose-ui-builder")
+               "--skill " + " --skill ".join(SKILLS))
     code, out = run(opencode, ["debug", "skill"])
     if code != 0:
         report("info", f"`opencode debug skill` unavailable (exit {code}); log {save('debug-skill', out)}")

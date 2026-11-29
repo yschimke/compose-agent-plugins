@@ -201,14 +201,32 @@ good moment to decide, but it does not depend on it.
 
 ### Install and update
 
-**One install per intent, one installer per binary.** Each product's repository publishes its own
-`install.sh` beside its release assets, installs only its own binary, and owns its own
-`self-update`:
+**One install per intent, one installer per binary, and no skills in it.** Each command line
+installs with one line, from its own repository, and updates itself with one command. A binary's
+installer never installs a skill, a plugin or another binary; it ends by printing the update command
+and, where the binary has one, the MCP server to register.
 
-```sh
-curl -fsSL https://github.com/yschimke/compose-ai-tools/releases/latest/download/install.sh | bash
-curl -fsSL https://github.com/yschimke/android-simulator/releases/latest/download/install.sh | bash
-```
+| Command | Install | Update | MCP server to register |
+| --- | --- | --- | --- |
+| `compose-render` | `curl -fsSL https://raw.githubusercontent.com/yschimke/compose-ai-tools/main/scripts/install.sh \| bash` | `compose-render self-update` | `compose-render mcp serve` |
+| `android-simulator` | `curl -fsSL https://raw.githubusercontent.com/yschimke/android-simulator/main/scripts/install.sh \| bash`, or the `.deb`, `.msi`, `.dmg` or pacman package | `android-simulator self-update`, or the package manager | `android-simulator mcp serve` |
+| `compose-ui-builder` | `curl -fsSL https://raw.githubusercontent.com/yschimke/compose-ui-builder/main/scripts/install.sh \| bash`, or the desktop installer | `compose-ui-builder self-update`, or the desktop installer | none (hosted) |
+| `compose-catalog` | `curl -fsSL https://raw.githubusercontent.com/yschimke/compose-preview-server/main/scripts/install-compose-catalog.sh \| bash` | `compose-catalog self-update` | none (hosted) |
+
+Every installer behaves the same way, so learning one is learning all four:
+
+- It installs the newest release, or the version given as its one argument.
+- It unpacks the release under `${XDG_DATA_HOME:-~/.local/share}/<command>/<version>/` (or the
+  directory named by `<COMMAND>_HOME`), points `current` at it, links `~/.local/bin/<command>`, and
+  removes older versions.
+- It touches no shell startup file. It says so if `~/.local/bin` is not on `PATH`.
+- Running it again is a no-op when that version is already installed.
+
+`self-update [<version>]` reruns the installer, and only for an install the installer made. A
+package-manager install is told which package manager updates it, and a build tree is told the
+install command. android-simulator does this already
+([android-simulator#155](https://github.com/yschimke/android-simulator/pull/155)); its
+`install.sh` and `SelfUpdateCommand` are the template for the other three.
 
 The skills installer (`yschimke/skills/scripts/install.sh`) installs skills and nothing else; it
 prints which binary each installed skill needs and the one command that gets it. That splits a

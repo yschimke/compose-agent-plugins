@@ -106,6 +106,16 @@
           "timeout": 10
         },
         {
+          "event": "SessionStart",
+          "command": "scripts/deprecation-notice.sh",
+          "matcher": "startup",
+          "timeout": 5,
+          "harnesses": [
+            "claude",
+            "codex"
+          ]
+        },
+        {
           "event": "PostToolUse",
           "command": "scripts/compose-edit-reminder.sh",
           "matcher": "Edit|Write|MultiEdit|apply_patch",

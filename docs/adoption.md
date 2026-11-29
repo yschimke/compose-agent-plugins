@@ -42,10 +42,12 @@ inlined on a front door.
 
 Then: **"Ask your agent to render one of your previews."** That is the whole onboarding.
 
-The targeted plugins (`compose-render`, `android-simulator`, `compose-ui-builder`) exist beside
-`compose-preview` for one install per intent ([product split](product-split.md)). Until step 5 of
-that plan starts the deprecation window, front doors keep `compose-preview` as the one install and
-mention the targeted plugins only in host setup and the README's plugin list.
+**Deprecation window (product split, step 5).** In Claude Code and Codex the one install is now
+per intent: `compose-render` to render and review previews, `android-simulator` to run an app,
+`compose-ui-builder` to design from the catalogs ([product split](product-split.md)). The README's
+quick start shows that choice; `compose-preview` still works there and tells the agent, at most
+once a week, to suggest the switch. Antigravity, Cursor and OpenCode keep `compose-preview` until
+their installers learn the targeted plugins. The Level 1 list above is that remaining set.
 
 ## Level 2: cookie trails, not context
 

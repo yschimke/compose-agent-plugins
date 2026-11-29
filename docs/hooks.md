@@ -87,6 +87,16 @@ its harness explicitly:
   Antigravity has no non-blocking Stop message, so the design reminder is
   emitted on `SessionStart` rather than `Stop`.
 
+## Compose Preview deprecation notice
+
+`compose-preview` only. `scripts/deprecation-notice.sh` runs on `SessionStart` (`startup`) and, at
+most once every seven days, adds one fixed paragraph to the session context: the combined plugin is
+deprecated in favour of `compose-render`, `android-simulator` and `compose-ui-builder`
+([product split](product-split.md)), the agent should mention it once, and the install commands for
+the detected host. It runs in Claude Code and Codex only: Antigravity keeps `compose-preview` for now. The only state is a day
+number in `${XDG_CACHE_HOME:-~/.cache}/composeai/plugin-deprecation-notice`.
+`COMPOSE_PREVIEW_NO_DEPRECATION=1` turns it off.
+
 ## PR watch
 
 The optional `pr-watch` plugin keeps an agent driving the pull requests it

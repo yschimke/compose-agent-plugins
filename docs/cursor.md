@@ -8,7 +8,11 @@ check/smoke scripts, and how preview + audit fit next to the VS Code extension.
 ## One-step install
 
 `cursor-install.py` copies `plugins/compose-preview` (or `compose-catalogs` with
-`--catalogs`) into `~/.cursor/plugins/local/<name>`:
+`--catalogs`) into `~/.cursor/plugins/local/<name>`. `--plugin NAME`, repeatable, installs the
+targeted plugins instead: `compose-render`, `android-simulator` and `compose-ui-builder`
+([product split](product-split.md)). They combine with each other and replace the combined
+`compose-preview` and `compose-catalogs`, which carry the same MCP servers; installing a combined
+plugin removes them again. For `compose-preview`, the copy holds:
 
 | Piece | What Cursor gets |
 | --- | --- |

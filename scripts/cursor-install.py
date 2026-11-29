@@ -5,6 +5,8 @@ Run from anywhere; no checkout needed:
   curl -fsSL https://raw.githubusercontent.com/yschimke/compose-agent-plugins/main/scripts/cursor-install.py | python3 -
   python3 scripts/cursor-install.py              # compose-preview
   python3 scripts/cursor-install.py --catalogs   # compose-catalogs instead (no Java)
+  python3 scripts/cursor-install.py --plugin compose-render --plugin android-simulator
+                                                 # targeted plugins instead (one or more)
   python3 scripts/cursor-install.py --review     # also install optional compose-review
   python3 scripts/cursor-install.py --dry-run    # print what would change
   python3 scripts/cursor-install.py --plugins-dir DIR
@@ -14,6 +16,9 @@ Window (or a restart). Until the public Cursor Marketplace lists this repository
 (#59 / #81), that local folder is the one-install path: skills, agents and both
 MCP servers from the plugin's .cursor-plugin/plugin.json. compose-catalogs
 replaces compose-preview on a machine without Java; the two never coexist.
+--plugin installs the targeted plugins (compose-render, android-simulator,
+compose-ui-builder) instead; they combine with each other but replace the combined
+compose-preview and compose-catalogs, which carry the same MCP servers.
 --review adds compose-review (PR review / preview CI skills) next to the primary
 plugin; it is not a substitute for compose-preview.
 """
@@ -33,6 +38,9 @@ from pathlib import Path
 REPO = "yschimke/compose-agent-plugins"
 ARCHIVE = "https://github.com/{repo}/archive/{ref}.zip"
 TARGETS = ("compose-preview", "compose-catalogs")
+# One plugin per tool (docs/product-split.md). They combine with each other, not with TARGETS.
+TARGETED = ("compose-render", "android-simulator", "compose-ui-builder")
+PRIMARY = TARGETS + TARGETED
 OPTIONAL_REVIEW = "compose-review"
 # Host-foreign trees Cursor does not need; copying them only confuses a local install.
 SKIP_DIR_NAMES = {".codex-plugin", ".claude-plugin", "__pycache__"}
@@ -104,12 +112,22 @@ def copy_plugin(source: Path, destination: Path, dry_run: bool) -> None:
             shutil.copy2(path, target)
 
 
+def conflicts(wanted: str) -> tuple[str, ...]:
+    """The installed plugins `wanted` replaces: the combined pair replace each other and every
+    targeted plugin; a targeted plugin replaces the combined pair only."""
+    if wanted in TARGETS:
+        return tuple(name for name in PRIMARY if name != wanted)
+    if wanted in TARGETED:
+        return TARGETS
+    return ()
+
+
 def remove_sibling(plugins_dir: Path, name: str, dry_run: bool) -> None:
     path = plugins_dir / name
     if not (path.exists() or path.is_symlink()):
         return
     prefix = "would " if dry_run else ""
-    print(f"{prefix}remove {path} (compose-preview and compose-catalogs must not coexist)")
+    print(f"{prefix}remove {path} (it carries the same MCP servers)")
     if dry_run:
         return
     if path.is_symlink() or path.is_file():
@@ -126,22 +144,32 @@ def verify(plugins_dir: Path, wanted: str) -> None:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     if manifest.get("name") != wanted:
         sys.exit(f"{manifest_path} name is {manifest.get('name')!r}, expected {wanted!r}")
-    if wanted in TARGETS:
+    if wanted in PRIMARY:
         servers = manifest.get("mcpServers")
         if not isinstance(servers, dict) or not servers:
             sys.exit(f"{manifest_path} has no mcpServers")
-        other = [name for name in TARGETS if name != wanted and (plugins_dir / name).exists()]
+        other = [name for name in conflicts(wanted) if (plugins_dir / name).exists()]
         if other:
             sys.exit(f"also installed: {', '.join(other)}; remove them and rerun")
     if not (installed / "skills").is_dir():
         sys.exit(f"missing skills directory at {installed / 'skills'}")
 
 
-def next_steps(wanted: str, plugins_dir: Path, *, installed: bool, review: bool) -> None:
-    ask = ("render <one of your previews>" if wanted == "compose-preview"
-           else "show the available Compose component catalogs")
+ASKS = {
+    "compose-preview": "render <one of your previews>",
+    "compose-render": "render <one of your previews>",
+    "android-simulator": "run this app in the Android simulator",
+    "compose-catalogs": "show the available Compose component catalogs",
+    "compose-ui-builder": "show the available Compose component catalogs",
+}
+
+
+def next_steps(wanted: list[str], plugins_dir: Path, *, installed: bool, review: bool) -> None:
     verb = "Installed" if installed else "Would install"
-    print(f"\n{verb} {wanted} into {plugins_dir / wanted}.")
+    print()
+    for name in wanted:
+        print(f"{verb} {name} into {plugins_dir / name}.")
+    ask = ASKS[wanted[0]]
     if review:
         print(f"{verb} {OPTIONAL_REVIEW} into {plugins_dir / OPTIONAL_REVIEW}.")
     print("Reload Cursor (Developer: Reload Window), open Customize and confirm the plugin,")
@@ -149,10 +177,14 @@ def next_steps(wanted: str, plugins_dir: Path, *, installed: bool, review: bool)
     print("For audit: ask to review a preview against catalog design guidelines,")
     print("or use the design-reviewer agent. Prefer a local @Preview or catalog")
     print("component before UI Builder.")
-    if wanted == "compose-preview" and shutil.which("compose-preview") is None:
-        print("Note: local renders need the compose-preview CLI on PATH; the plugin's")
-        print("compose-preview-setup skill installs it on first use, or run:")
+    renders = {"compose-preview", "compose-render"} & set(wanted)
+    if renders and not (shutil.which("compose-render") or shutil.which("compose-preview")):
+        print("Note: local renders need the compose-render CLI on PATH; the plugin's setup")
+        print("skill installs it on first use, or run:")
         print("  curl -fsSL https://raw.githubusercontent.com/yschimke/skills/main/scripts/install.sh | bash")
+    if "android-simulator" in wanted and shutil.which("android-simulator") is None:
+        print("Note: the simulator needs the android-simulator command (0.7.0 or later) on PATH:")
+        print("  curl -fsSL https://raw.githubusercontent.com/yschimke/android-simulator/main/scripts/install.sh | bash")
 
 
 def install_one(wanted: str, plugins_dir: Path, ref: str, dry_run: bool) -> Path | None:
@@ -162,17 +194,13 @@ def install_one(wanted: str, plugins_dir: Path, ref: str, dry_run: bool) -> Path
     if source is None:
         if dry_run:
             print(f"would download plugins/{wanted} from {REPO}@{ref}")
-            if wanted in TARGETS:
-                for name in TARGETS:
-                    if name != wanted:
-                        remove_sibling(plugins_dir, name, dry_run=True)
+            for name in conflicts(wanted):
+                remove_sibling(plugins_dir, name, dry_run=True)
             print(f"would install into {plugins_dir / wanted}")
             return None
         source, staging = download_plugin(wanted, ref)
-    if wanted in TARGETS:
-        for name in TARGETS:
-            if name != wanted:
-                remove_sibling(plugins_dir, name, dry_run)
+    for name in conflicts(wanted):
+        remove_sibling(plugins_dir, name, dry_run)
     copy_plugin(source, plugins_dir / wanted, dry_run)
     return staging
 
@@ -181,6 +209,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--catalogs", action="store_true",
                         help="install compose-catalogs instead of compose-preview")
+    parser.add_argument("--plugin", action="append", choices=TARGETED, default=[],
+                        help="install this targeted plugin instead of compose-preview (repeatable)")
     parser.add_argument("--review", action="store_true",
                         help="also install optional compose-review (PR review / preview CI)")
     parser.add_argument("--plugins-dir", type=Path, default=None,
@@ -190,13 +220,19 @@ def main() -> int:
     parser.add_argument("--dry-run", action="store_true")
     options = parser.parse_args()
 
-    wanted = "compose-catalogs" if options.catalogs else "compose-preview"
+    if options.catalogs and options.plugin:
+        parser.error("--catalogs and --plugin are alternatives; choose one")
+    if options.plugin:
+        wanted = list(dict.fromkeys(options.plugin))
+    else:
+        wanted = ["compose-catalogs" if options.catalogs else "compose-preview"]
     plugins_dir = options.plugins_dir or default_plugins_dir()
     staging_roots: list[Path] = []
     try:
-        staging = install_one(wanted, plugins_dir, options.ref, options.dry_run)
-        if staging is not None:
-            staging_roots.append(staging)
+        for name in wanted:
+            staging = install_one(name, plugins_dir, options.ref, options.dry_run)
+            if staging is not None:
+                staging_roots.append(staging)
         if options.review:
             review_staging = install_one(OPTIONAL_REVIEW, plugins_dir, options.ref, options.dry_run)
             if review_staging is not None:
@@ -204,7 +240,8 @@ def main() -> int:
         if options.dry_run:
             next_steps(wanted, plugins_dir, installed=False, review=options.review)
             return 0
-        verify(plugins_dir, wanted)
+        for name in wanted:
+            verify(plugins_dir, name)
         if options.review:
             verify(plugins_dir, OPTIONAL_REVIEW)
     finally:

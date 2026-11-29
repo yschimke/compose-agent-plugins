@@ -249,7 +249,6 @@
         "compose-render-setup"
       ],
       "onboardingSkill": "compose-render-setup",
-      "rules": "compose-preview",
       "agents": [
         "design-reviewer"
       ],

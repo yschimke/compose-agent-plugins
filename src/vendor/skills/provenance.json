@@ -1,7 +1,55 @@
 {
   "$comment": "Written by scripts/update-skills.py. Do not edit the vendored skills; scripts/check_generated.py checks them against this file.",
-  "commit": "f7f43f93e0c2ef42b9512d86a6693a6ecfcfd424",
+  "commit": "2d2a3a72ae3fc1b5b3dae49fe7ddb4367002f9ce",
   "files": {
+    "android-simulator/SKILL.md": {
+      "mode": "100644",
+      "sha256": "bba6c8d24d6c637339bede5a3e7031d5283895ea7af417447ac33834390ffca9"
+    },
+    "android-simulator/references/simulator-iterate.md": {
+      "mode": "100644",
+      "sha256": "82990d90fa890c2f2a9778dcbbfd0c1c944d2c0b83ef467004752c1225c66b58"
+    },
+    "android-simulator/references/simulator-network.md": {
+      "mode": "100644",
+      "sha256": "533dc28c91ea66cf46a16f4bcb53bb50adbb94d27e92a5d1b62c4899b3aa92f9"
+    },
+    "android-simulator/references/simulator-tests.md": {
+      "mode": "100644",
+      "sha256": "f163442f6f758994919ad174c7e4c581f5b910917f495290804a61f5dec8af7c"
+    },
+    "android-simulator/references/simulator-wear.md": {
+      "mode": "100644",
+      "sha256": "6687f703235048f0920854431a31d1ab236fc324838cb7bbd4802816bd738e99"
+    },
+    "android-simulator/references/simulator.md": {
+      "mode": "100644",
+      "sha256": "1b833fb7eded720e4b2da56021a840475d0faaa775ede8beda4b15b67d29b7c9"
+    },
+    "compose-catalog/SKILL.md": {
+      "mode": "100644",
+      "sha256": "3d8bb87085dd60fd6fe5f3d6ded18fe7996a59f7abe9f35cf0003a9a81bb58a8"
+    },
+    "compose-catalog/references/catalog-mcp.md": {
+      "mode": "100644",
+      "sha256": "b02597a49d3c4345d37f3ed3662595e9eaaea8bc34e78fbb7b0bf21354c6efbd"
+    },
+    "compose-catalog/references/server-access.md": {
+      "mode": "100644",
+      "sha256": "001c4fde043d1e61c8e4a2efc0630298331948822a767967cff6b21cfa7e1f04"
+    },
+    "compose-design-review/SKILL.md": {
+      "mode": "100644",
+      "sha256": "06c0d4c3eb47e396f710222d9412eafdfddc2c4d5e02b6955ba897cce4cfebe6"
+    },
+    "compose-design-review/references/a11y.md": {
+      "mode": "100644",
+      "sha256": "f03e2dc707dbbeb42d409fe3c6d051349085f00c67d49e5d64ef8ad52a211c3b"
+    },
+    "compose-design-review/references/design-guidelines.md": {
+      "mode": "100644",
+      "sha256": "645e9d9240dfe720fd59eeb1350a6aba538be65de6620767a1407f0deede8dce"
+    },
     "compose-preview-ci/SKILL.md": {
       "mode": "100644",
       "sha256": "14e1e99bc2ba6de9f159199737045aa658d7179f479d270a0c02c89a67adf698"
@@ -16,11 +64,11 @@
     },
     "compose-preview-review/SKILL.md": {
       "mode": "100644",
-      "sha256": "7eb91e01b0e282501b5594915d30577f91ffe11b79870d29a0c2b215442d7e37"
+      "sha256": "e0624925ef7b8659ed46da335e88d7e2591d3c7d2aa14f892bf73677a213bb5a"
     },
     "compose-preview-review/references/agent-audits.md": {
       "mode": "100644",
-      "sha256": "dc975b9d615766dc88ac1fa9bdbafe7e73ba445cf7e82db86e583a53a1fe47ef"
+      "sha256": "8354f5fc0f2f42fd19fb9d6abd6586506f2f1508e5ba65d3a24f7b90aa2b5ca6"
     },
     "compose-preview-review/references/agent-pr.md": {
       "mode": "100644",
@@ -52,11 +100,7 @@
     },
     "compose-preview/SKILL.md": {
       "mode": "100644",
-      "sha256": "c0ebd655de0ea816058a5e18df492d66fc849bc46f9154c1eb0f2e74cb0b33a3"
-    },
-    "compose-preview/references/a11y.md": {
-      "mode": "100644",
-      "sha256": "f03e2dc707dbbeb42d409fe3c6d051349085f00c67d49e5d64ef8ad52a211c3b"
+      "sha256": "7957006a7f400e2355645deba42e762e007f574b5c810c4533ae438683b0c12b"
     },
     "compose-preview/references/agent-cloud.md": {
       "mode": "100644",
@@ -70,13 +114,9 @@
       "mode": "100644",
       "sha256": "2e53c29269ff4c96e834d83a7907129b4086a67c3be8d72ab022aa681f64756f"
     },
-    "compose-preview/references/catalog-mcp.md": {
-      "mode": "100644",
-      "sha256": "3276367c39bb27b0cd1972edf9ae8a4bfcdc9eaad57477e6b97e2c3da6b7f72b"
-    },
     "compose-preview/references/cli.md": {
       "mode": "100644",
-      "sha256": "1b8b91e804450650109ce8fe3db9eeab9439531eccf0d968f2458aa037507091"
+      "sha256": "1f3efee8cf40548a858c37ae4a3e07c1ed410f8e39f079c1f9d8ae835cf34dc9"
     },
     "compose-preview/references/cmp-shared.md": {
       "mode": "100644",
@@ -84,11 +124,7 @@
     },
     "compose-preview/references/data-products.md": {
       "mode": "100644",
-      "sha256": "16ed4e2616c012a2cebd02f2dbf970c419135baa34e814094bb4c3ee7c3ed240"
-    },
-    "compose-preview/references/design-guidelines.md": {
-      "mode": "100644",
-      "sha256": "645e9d9240dfe720fd59eeb1350a6aba538be65de6620767a1407f0deede8dce"
+      "sha256": "991babc0ae88fe7f548c74dc672946bf2115836e8910deaaa4da13e82f6ac9fb"
     },
     "compose-preview/references/display-filters.md": {
       "mode": "100644",
@@ -96,7 +132,7 @@
     },
     "compose-preview/references/mcp.md": {
       "mode": "100644",
-      "sha256": "99c82e56950db71c0b0dd58d6ef547e15cfd8e8f1fb3ffe3c95bba416514108c"
+      "sha256": "f01b64a3314cbe0594f39f21914632003a67ec673e2b97e76a7316d275cb66e4"
     },
     "compose-preview/references/override-knobs.md": {
       "mode": "100644",
@@ -116,35 +152,11 @@
     },
     "compose-preview/references/runtime-permissions.md": {
       "mode": "100644",
-      "sha256": "c4b4c0cb5693a5b739c5c8cca506144d2e8b7f70cf1b6cad04a6b9fdc0b8cad6"
-    },
-    "compose-preview/references/server-access.md": {
-      "mode": "100644",
-      "sha256": "001c4fde043d1e61c8e4a2efc0630298331948822a767967cff6b21cfa7e1f04"
+      "sha256": "8480d42abc41ad5d7e311df18123f75ec0bb443ecb525eb0279250a04a027fea"
     },
     "compose-preview/references/setup.md": {
       "mode": "100644",
-      "sha256": "4f08e6069299c0f642d8d21712b1dde1d109a894d15e235c8fdc464ea5001444"
-    },
-    "compose-preview/references/simulator-iterate.md": {
-      "mode": "100644",
-      "sha256": "88700791a6f463f169ac320e66a08188e45598acfeceb8dff8c50e353135c04b"
-    },
-    "compose-preview/references/simulator-network.md": {
-      "mode": "100644",
-      "sha256": "7ae1928676560149b56e2aa8276fc17f6a01bebaf1db52804c2c23a14bd043e3"
-    },
-    "compose-preview/references/simulator-tests.md": {
-      "mode": "100644",
-      "sha256": "54e4ad7f67fce72e5518603340d84fc11fe5199a51b39b7611288cc04465f49e"
-    },
-    "compose-preview/references/simulator-wear.md": {
-      "mode": "100644",
-      "sha256": "c2c0e58eda399de73c3bc15e9e3f9eea5b53a35f6fb4a1aeeb6eb12be6fe3d39"
-    },
-    "compose-preview/references/simulator.md": {
-      "mode": "100644",
-      "sha256": "7630f5ea687209919acf1db56162e4a426a891ea905dab6e5be1a7e91a67f551"
+      "sha256": "7e82e8c0f9ce0f9601f0c7b612f44476a2a14e18eea6b977fa8ce00d3f9da4cf"
     },
     "compose-preview/references/state-hoisting.md": {
       "mode": "100644",
@@ -156,11 +168,11 @@
     },
     "compose-preview/references/wear-tiles.md": {
       "mode": "100644",
-      "sha256": "e7243b0d8d824582b7611ac997a9d58f1ea48a39cc9d7a38d93d3acb7844245d"
+      "sha256": "c70e487a1be57d3672abb547832cc833ff56fd96d764f67c1cfb261efb9706f5"
     },
     "compose-preview/references/wear-ui.md": {
       "mode": "100644",
-      "sha256": "2d0901382fde0b0dc3a7e90f8155b4e5dfbcee889bdfdc6b40c1de1a7c5caf69"
+      "sha256": "4e7147707ad8c4dd86a2404fc23ce5faa822d2696f139ee960902cc0e704becf"
     },
     "compose-preview/scripts/compose-preview": {
       "mode": "100755",
@@ -168,11 +180,11 @@
     },
     "compose-ui-builder/SKILL.md": {
       "mode": "100644",
-      "sha256": "937ba07c123e082cd05e26c353555ca89132ef3d630d04197bdf3f2c827ca3d6"
+      "sha256": "c751d2a83773b98205ed97b2558d0189425819fd18b65eed175b34a4c3805293"
     },
     "compose-ui-builder/references/access-and-editing.md": {
       "mode": "100644",
-      "sha256": "0fc4e23ea463c4043404438c28f26792c878a3256342d6d135b2de5dac73d321"
+      "sha256": "6870f8a5f865155ceaed2f8c317971cd4b3cdab48c5a32c39ce5b65f6d272425"
     },
     "compose-ui-builder/references/collaboration.md": {
       "mode": "100644",
@@ -204,7 +216,7 @@
     },
     "compose-ui-builder/references/review-and-compare.md": {
       "mode": "100644",
-      "sha256": "ddd444e7a836c89631eb279da02b55cd2fcb8a9c5bd9350fea1d7b95c3f85aed"
+      "sha256": "3d18fecb26b9eb6785266b5357c26ec60879da1ffc7cd2baba56cd15c7fbf039"
     },
     "compose-ui-builder/references/wear-m3-catalog.md": {
       "mode": "100644",
@@ -214,6 +226,9 @@
   "ref": "main",
   "repository": "https://github.com/yschimke/skills",
   "skills": [
+    "android-simulator",
+    "compose-catalog",
+    "compose-design-review",
     "compose-preview",
     "compose-preview-ci",
     "compose-preview-review",

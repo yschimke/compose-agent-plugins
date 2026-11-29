@@ -28,7 +28,8 @@ server needs none of this.
 - An MCP server entry, `compose-preview-catalog`, for the hosted server at
   `https://preview.coo.ee/mcp` (Streamable HTTP): the Material 3 and Wear
   component catalogs and the UI Builder.
-- The `compose-preview` and `compose-ui-builder` skills, copied unchanged from
+- The `compose-preview`, `compose-catalog`, `compose-design-review`,
+  `android-simulator` and `compose-ui-builder` skills, copied unchanged from
   [`yschimke/skills`](https://github.com/yschimke/skills) at the commit recorded
   in this repository's `src/vendor/skills/provenance.json`, and the
   `compose-preview-setup` onboarding skill.

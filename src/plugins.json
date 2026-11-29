@@ -76,6 +76,9 @@
       "skills": [
         "compose-preview",
         "compose-ui-builder",
+        "compose-catalog",
+        "compose-design-review",
+        "android-simulator",
         "harness-notes",
         "antigravity-viewer-card",
         "compose-preview-setup"
@@ -117,6 +120,9 @@
       "codexSkills": [
         "compose-preview",
         "compose-ui-builder",
+        "compose-catalog",
+        "compose-design-review",
+        "android-simulator",
         "harness-notes",
         "compose-preview-setup"
       ]
@@ -177,6 +183,8 @@
       },
       "skills": [
         "compose-ui-builder",
+        "compose-catalog",
+        "compose-design-review",
         "harness-notes",
         "compose-catalogs-setup"
       ],

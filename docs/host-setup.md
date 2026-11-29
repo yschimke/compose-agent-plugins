@@ -30,9 +30,10 @@ second one. `https://ui.coo.ee/start` is the UI Builder start page for people, n
 
 ## Canonical workflow skills
 
-The `compose-preview` and `compose-ui-builder` skills are canonical in
-[yschimke/skills](https://github.com/yschimke/skills) and vendored, unchanged, into the
-`compose-preview` plugin (`compose-catalogs` carries `compose-ui-builder`). Installing the plugin
+The `compose-preview`, `compose-catalog`, `compose-design-review`, `android-simulator` and
+`compose-ui-builder` skills are canonical in [yschimke/skills](https://github.com/yschimke/skills)
+and vendored, unchanged, into the `compose-preview` plugin (`compose-catalogs` carries
+`compose-ui-builder`, `compose-catalog` and `compose-design-review`). Installing the plugin
 installs them; there is no separate skills bundle. Keep one copy: a second copy from
 `npx skills add` or a `~/.claude/skills/compose-preview` link next to the plugin loads each skill
 twice (see [skill install locations](#skill-install-locations)). The review skills

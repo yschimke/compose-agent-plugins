@@ -110,7 +110,7 @@ all harnesses use one source of truth. Do not install a same-named local copy on
 top of them.
 
 For a design review, the default skills include the
-[catalog guidelines checklist](https://github.com/yschimke/skills/blob/main/skills/compose-preview/references/design-guidelines.md).
+[catalog guidelines checklist](https://github.com/yschimke/skills/blob/main/skills/compose-design-review/references/design-guidelines.md).
 With the bundle installed, delegate it to the `design-reviewer` subagent
 (`@design-reviewer`); otherwise run it in the current context. Discover the tools on the configured server; direct
 tool names use its prefix (for example

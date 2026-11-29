@@ -27,7 +27,7 @@ call and a short reply.
 `ui_builder_await_decision` with `waitSeconds: 0` is the poll for hosts that cannot hold a call open.
 
 **Requested design review.** Load the `compose-preview` skill's
-[catalog guidelines checklist](https://github.com/yschimke/skills/blob/main/skills/compose-preview/references/design-guidelines.md).
+[catalog guidelines checklist](https://github.com/yschimke/skills/blob/main/skills/compose-design-review/references/design-guidelines.md).
 Claude Code, and OpenCode after `opencode-install.py`: use the packaged `design-reviewer` when it
 is discoverable and delegation is allowed. Antigravity: `invoke_subagent(TypeName="self")` (it keeps
 the plugin's MCP servers) with `Follow ~/.gemini/config/plugins/compose-preview/agents/design-reviewer.md: review only, no edits; local previews through compose-preview-mcp or the CLI, never the catalog server; return its compact verdict. Subject: <preview or design>.`;

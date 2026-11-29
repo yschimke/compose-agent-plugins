@@ -3,7 +3,7 @@
 Install the `compose-preview` plugin, which carries the canonical skills (or
 `compose-catalogs` on a host with no shell or Java). Requested guidelines
 reviews use one
-[checklist in yschimke/skills](https://github.com/yschimke/skills/blob/main/skills/compose-preview/references/design-guidelines.md),
+[checklist in yschimke/skills](https://github.com/yschimke/skills/blob/main/skills/compose-design-review/references/design-guidelines.md),
 packaged with `compose-preview` and linked from `compose-ui-builder` and the
 optional `compose-preview-review` skill. The rule files stay in the catalogs;
 this repository carries only harness routing and the reviewer allowlist.

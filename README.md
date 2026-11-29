@@ -65,8 +65,10 @@ MCP server `https://preview.coo.ee/mcp` directly. Don't install both:
 - **`compose-preview`**: the one plugin for coding agents. Renders your
   project's previews through the local `compose-preview mcp serve` server and
   reaches the hosted catalogs and UI Builder through `compose-preview-catalog`;
-  ships the `compose-preview` and `compose-ui-builder` skills.
-- **`compose-catalogs`**: the hosted server, the `compose-ui-builder` skill and,
+  ships the `compose-preview`, `compose-catalog`, `compose-design-review`,
+  `android-simulator` and `compose-ui-builder` skills.
+- **`compose-catalogs`**: the hosted server, the `compose-ui-builder`,
+  `compose-catalog` and `compose-design-review` skills and,
   in Codex and ChatGPT, the registered Compose Preview app, for hosts with no
   shell or Java.
 - **`compose-review`** (optional): the `compose-preview-review` and
@@ -114,6 +116,7 @@ Everything under `plugins/`, every manifest, `gemini-extension.json`,
 `server.json` and `opencode/` is generated: edit
 [`src/plugins.json`](src/plugins.json) or the files under `src/`, then run
 `python3 scripts/generate.py`. The `compose-preview`, `compose-ui-builder`,
+`compose-catalog`, `compose-design-review`, `android-simulator`,
 `compose-preview-review` and `compose-preview-ci` skills are vendored from
 [`yschimke/skills`](https://github.com/yschimke/skills) into `src/vendor/skills/`
 by `python3 scripts/update-skills.py <ref>` (or `--from-local <clone> <ref>`),

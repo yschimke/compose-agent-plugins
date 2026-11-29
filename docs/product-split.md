@@ -226,6 +226,15 @@ they leave the CLI for `compose-render`'s MCP tools (`render_matrix`, `record_pr
 `render_preview` overrides, the data products, `history_diff`), where an agent does the tuning and
 the structured result saves it from parsing text.
 
+They do not leave the CLI entirely. [R2](agent-rules.md#r2-typed-tools-with-schemas-not-raw-json)
+requires every agent operation to exist as a typed tool in both the MCP server and the CLI, and a
+CI job cannot hold an MCP session. One generic command covers that: `compose-render mcp call
+<tool> --input <args.json>` (or `--input -` for stdin) starts the server, makes one `tools/call`,
+prints the typed result as JSON and exits. The input is checked against the tool's published
+`inputSchema`, and `mcp call <tool> --schema` prints the input and output schemas. So the tool is
+the one definition of each complex operation, and the CLI reaches all of them without a flag
+surface of its own to keep in step.
+
 ### What is there today
 
 Measured on compose-ai-tools `main`:
@@ -267,7 +276,7 @@ compose-render bundle  pack|inspect|extract|render|verify
 compose-render rc      compile|dump|header
 compose-render share   [<path>…]
 compose-render setup   [provision|pin|init-script|bazel|buck]
-compose-render mcp     serve|install|doctor
+compose-render mcp     serve|call|install|doctor
 compose-render self-update
 ```
 
@@ -307,11 +316,11 @@ server's session, and a CLI run renders what its flags say.
 | `guidelines`, `review` | `check guidelines` | one command; `--backend auto` stays the default. Keeps `--backend`, `--model`, `--max-cost`, `--estimate` and `--guidelines`. The tuning flags move to a `guidelines.model` block in the project's guidelines config, which the MCP review tools read too |
 | `guidelines key`, `guidelines models` | `setup` reports the key's state; model listing moves to MCP | |
 | `diff-semantics` | `diff` | |
-| `history list\|read\|diff` | MCP `history_*` | browsing history is iterative; CI already diffs with `diff` |
+| `history list\|read\|diff` | MCP `history_*`, or `mcp call history_*` | browsing history is iterative; CI already diffs with `diff` |
 | `history-manifest` | the publishing workflow's own step | not a user command |
-| `render-matrix` | MCP `render_matrix` | a cross-product of axes is the case MCP was built for |
-| `record` | MCP `record_preview` | needs a script file and encoder knobs |
-| `render-cases` | a new MCP tool beside `render_matrix` | Remote Compose document sweeps |
+| `render-matrix` | MCP `render_matrix`; `mcp call render_matrix` from the CLI | a cross-product of axes is the case MCP was built for |
+| `record` | MCP `record_preview`; `mcp call record_preview` from the CLI | needs a script file and encoder knobs |
+| `render-cases` | a new MCP tool beside `render_matrix`, reached the same way | Remote Compose document sweeps |
 | `profile` | removed | a saved set of flags is a shell script or a CI step; MCP sessions keep their own settings |
 | `bundle` (16 subcommands) | `bundle pack\|inspect\|extract\|render\|verify` | the other eleven (`embed`, `sign`, `keygen`, `merge`, `split`, `repack`, `externalize`, `prepare`, `daemon`, `android`, `dwf`) are publishing-pipeline steps: still callable, hidden from help, and candidates to move into the publishing workflow. `render --bundle` and `--embed-deps` go, since `bundle pack` does the same |
 | `rc compile\|dump\|header` | `rc` | `rc upload` goes to `compose-preview-server` |
@@ -329,8 +338,8 @@ only the shared options above.
 
 The `compose-preview` alias keeps every old command and flag for the deprecation window and
 translates each to the new form, printing the translation once, so a script's owner sees exactly
-what to change. Commands that moved to MCP print the tool to use instead, and keep running until
-the window ends.
+what to change. Commands that moved to MCP print the equivalent `mcp call` line, with their flags
+translated into the tool's input, and keep running until the window ends.
 
 ## Order
 

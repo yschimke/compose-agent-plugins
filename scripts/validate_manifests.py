@@ -427,11 +427,11 @@ def validate_skill(path: Path) -> None:
     except ValueError as error:
         raise ValueError(f"{path}: unterminated YAML frontmatter") from error
     fields = parse_yaml_frontmatter(path, lines[1:end])
-    name = str(fields.get("name", ""))
-    description = str(fields.get("description", ""))
-    if not NAME.fullmatch(name) or len(name) > 64:
+    raw_name = fields.get("name")
+    raw_description = fields.get("description")
+    if not isinstance(raw_name, str) or not NAME.fullmatch(raw_name) or len(raw_name) > 64:
         raise ValueError(f"{path}: name must be lowercase hyphen-case and at most 64 characters")
-    if not description or len(description) > 1024:
+    if not isinstance(raw_description, str) or not raw_description.strip() or len(raw_description) > 1024:
         raise ValueError(f"{path}: description must be 1 to 1024 characters")
 
 

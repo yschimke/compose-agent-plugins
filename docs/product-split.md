@@ -256,7 +256,7 @@ Measured on compose-ai-tools `main`:
 
 ### The proposed surface
 
-```
+```text
 compose-render render  [<preview>…] [--module <m>] [--format png|svg] [-o <path>]
                        [--json] [--changed-only]
 compose-render list    [previews|devices|resources]       [--json]

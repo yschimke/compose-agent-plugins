@@ -31,8 +31,9 @@ codex plugin marketplace add yschimke/compose-agent-plugins
 
 then enable the plugins you want from `/plugins`.
 
-Antigravity, Cursor and OpenCode install the combined `compose-preview` plugin,
-which also stays supported on the hosts above; see [Plugins](#plugins).
+Antigravity and OpenCode install the combined `compose-preview` plugin, as does
+Cursor by default; it also stays supported on the hosts above. See
+[Plugins](#plugins).
 
 Antigravity:
 
@@ -46,7 +47,9 @@ Cursor:
 curl -fsSL https://raw.githubusercontent.com/yschimke/compose-agent-plugins/main/scripts/cursor-install.py | python3 -
 ```
 
-then Developer: Reload Window.
+then Developer: Reload Window. For the targeted plugins instead, pass them:
+`… | python3 - --plugin compose-render --plugin android-simulator` (any of
+`compose-render`, `android-simulator`, `compose-ui-builder`).
 
 OpenCode:
 
@@ -174,12 +177,13 @@ Other scripts:
   or update the OpenCode bundle and add the MCP servers to `opencode.json`.
 - `python3 scripts/opencode-check.py [--run --project …]`: skills, bundle, MCP config,
   `opencode mcp list`, and optionally one timed model turn.
-- `python3 scripts/cursor-install.py [--catalogs] [--review] [--dry-run]`: install
-  or update `compose-preview` (or `compose-catalogs`) into
+- `python3 scripts/cursor-install.py [--catalogs | --plugin NAME…] [--review] [--dry-run]`:
+  install or update `compose-preview` (or `compose-catalogs`, or one or more of the
+  targeted `compose-render`, `android-simulator`, `compose-ui-builder`) into
   `~/.cursor/plugins/local/`; `--review` also installs optional `compose-review`.
 - `python3 scripts/cursor-check.py [--plugins-dir DIR]`: local plugin copy, MCP
-  servers, empty inline hooks, design-reviewer, logo, and that preview and
-  catalogs do not coexist.
+  servers, empty inline hooks, design-reviewer, logo, and that the combined and
+  targeted plugins do not coexist.
 - `python3 scripts/cursor-smoke.py [--check-only]`: packaging checks plus the
   live Cursor smoke checklist (preview render + guidelines audit). Remaining
   human gates (Desktop smoke, marketplace submit, empty-shell server release,

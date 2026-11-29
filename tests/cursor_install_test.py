@@ -65,6 +65,65 @@ class CursorInstallTest(unittest.TestCase):
             self.assertNotIn("compose-preview-mcp", manifest["mcpServers"])
             self.assertEqual("./assets/compose-preview-logo.png", manifest.get("logo"))
 
+    def test_targeted_plugins_replace_the_combined_pair_and_combine(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            plugins_dir = Path(directory)
+            first = self.run_install(plugins_dir)
+            self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
+            second = self.run_install(
+                plugins_dir, "--plugin", "compose-render", "--plugin", "android-simulator"
+            )
+            self.assertEqual(second.returncode, 0, second.stdout + second.stderr)
+            self.assertFalse((plugins_dir / "compose-preview").exists())
+            third = self.run_install(plugins_dir, "--plugin", "compose-ui-builder")
+            self.assertEqual(third.returncode, 0, third.stdout + third.stderr)
+            installed = sorted(path.name for path in plugins_dir.iterdir())
+            self.assertEqual(["android-simulator", "compose-render", "compose-ui-builder"], installed)
+            servers = json.loads(
+                (plugins_dir / "android-simulator" / ".cursor-plugin" / "plugin.json").read_text(
+                    encoding="utf-8"
+                )
+            )["mcpServers"]
+            self.assertEqual(["android-simulator"], sorted(servers))
+            check = subprocess.run(
+                [sys.executable, str(CHECK), "--plugins-dir", str(plugins_dir)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(check.returncode, 0, check.stdout + check.stderr)
+
+    def test_the_combined_plugin_replaces_targeted_plugins(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            plugins_dir = Path(directory)
+            first = self.run_install(plugins_dir, "--plugin", "compose-render")
+            self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
+            second = self.run_install(plugins_dir, "--catalogs")
+            self.assertEqual(second.returncode, 0, second.stdout + second.stderr)
+            self.assertEqual(["compose-catalogs"], sorted(p.name for p in plugins_dir.iterdir()))
+
+    def test_catalogs_and_plugin_are_alternatives(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            result = self.run_install(Path(directory), "--catalogs", "--plugin", "compose-render")
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("alternatives", result.stderr)
+
+    def test_check_flags_mixed_families(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            plugins_dir = Path(directory)
+            self.run_install(plugins_dir, "--plugin", "compose-render")
+            mixed = plugins_dir / "compose-preview" / ".cursor-plugin"
+            mixed.mkdir(parents=True)
+            (mixed / "plugin.json").write_text('{"name": "compose-preview"}', encoding="utf-8")
+            check = subprocess.run(
+                [sys.executable, str(CHECK), "--plugins-dir", str(plugins_dir)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(check.returncode, 1, check.stdout)
+            self.assertIn("carry the same MCP servers", check.stdout)
+
     def test_review_installs_alongside_preview(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             plugins_dir = Path(directory)

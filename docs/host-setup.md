@@ -111,7 +111,9 @@ curl -fsSL https://raw.githubusercontent.com/yschimke/compose-agent-plugins/main
 ```
 
 The script installs `compose-preview` into `~/.cursor/plugins/local/compose-preview`; with
-`--catalogs` it installs `compose-catalogs` instead, for a machine without Java. Either way it
+`--catalogs` it installs `compose-catalogs` instead, for a machine without Java. With
+`--plugin compose-render` (repeatable, also `android-simulator`, `compose-ui-builder`) it installs
+the targeted plugins instead, replacing either of those. Either way it
 removes the other one, so the two never coexist. `--review` also installs optional
 `compose-review` (PR review / preview CI). `--dry-run` prints the copies only. Then
 **Developer: Reload Window** (or restart Cursor), open Customize and confirm the plugin, its

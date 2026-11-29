@@ -17,6 +17,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ALTERNATIVES = ("compose-preview", "compose-catalogs")
+# One plugin per tool; they combine with each other but not with ALTERNATIVES.
+TARGETED = ("compose-render", "android-simulator", "compose-ui-builder")
 OPTIONAL = ("compose-review",)
 LOGO = "compose-preview-logo.png"
 results: list[str] = []
@@ -51,7 +53,7 @@ def check_plugin(plugins_dir: Path, name: str) -> None:
     hooks = manifest.get("hooks")
     # compose-preview ships an empty inline hooks object so Cursor does not load
     # the Claude Code hooks/hooks.json next to it.
-    if name == "compose-preview":
+    if name in ("compose-preview", "compose-render"):
         if hooks == {"version": 1, "hooks": {}}:
             report("ok", f"{name}: empty inline hooks (Claude hooks not loaded)")
         else:
@@ -101,24 +103,33 @@ def main() -> int:
         report("ok", f"local plugins dir: {plugins_dir}")
 
     present = [name for name in ALTERNATIVES if (plugins_dir / name).is_dir()]
-    if not present:
+    targeted = [name for name in TARGETED if (plugins_dir / name).is_dir()]
+    if not present and not targeted:
         report("FIX", "compose-preview: not installed "
                       "(curl -fsSL …/scripts/cursor-install.py | python3 -)")
     elif len(present) > 1:
         report("FIX", "compose-preview and compose-catalogs are both installed; "
                       "compose-preview already carries the hosted server: remove "
                       f"{plugins_dir / 'compose-catalogs'}")
-    for name in present:
+    if present and targeted:
+        report("FIX", f"{', '.join(present)} and {', '.join(targeted)} are both installed and "
+                      "carry the same MCP servers; rerun scripts/cursor-install.py with the "
+                      "plugins you want")
+    for name in present + targeted:
         check_plugin(plugins_dir, name)
     for name in OPTIONAL:
         if (plugins_dir / name).is_dir():
             check_plugin(plugins_dir, name)
             report("info", f"{name}: optional review plugin is installed")
 
-    if "compose-preview" in present:
-        cli = shutil.which("compose-preview")
+    if "compose-preview" in present or "compose-render" in targeted:
+        cli = shutil.which("compose-render") or shutil.which("compose-preview")
         report("ok" if cli else "info",
-               f"compose-preview CLI: {cli or 'not on PATH (setup skill installs it)'}")
+               f"compose-render CLI: {cli or 'not on PATH (setup skill installs it)'}")
+    if "android-simulator" in targeted:
+        simulator = shutil.which("android-simulator")
+        report("ok" if simulator else "info",
+               f"android-simulator: {simulator or 'not on PATH (needs 0.7.0 or later)'}")
 
     print()
     if any(status == "FIX" for status in results):

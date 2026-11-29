@@ -51,7 +51,7 @@ exists.
 | --- | --- | --- | --- | --- | --- |
 | **Compose Render**: render, inspect and diff `@Preview`s offline | `compose-render` (compose-ai-tools) | `compose-render` (stdio, from compose-preview-mcp) | `compose-render`, `compose-design-review` | `compose-render` | preview.coo.ee/start |
 | **Android Simulator**: run a whole APK on the JVM | `android-simulator` (exists) | `android-simulator mcp` (stdio, new, in android-simulator) | `android-simulator` | `android-simulator` | new: a "Run my app" section on preview.coo.ee/start until it earns its own |
-| **Compose UI Builder**: design screens against hosted catalogs | `compose-ui-builder` (desktop app + launcher, compose-ui-builder) | `compose-preview-catalog` (hosted, unchanged URL) | `compose-ui-builder`, `compose-catalog` | `compose-ui-builder` (absorbs `compose-catalogs`) | ui.coo.ee/start |
+| **Compose UI Builder**: design screens against hosted catalogs | `compose-ui-builder` (desktop app + launcher, compose-ui-builder); `compose-catalog` (compose-preview-server) | `compose-preview-catalog` (hosted, unchanged URL) | `compose-ui-builder`, `compose-catalog` | `compose-ui-builder` (absorbs `compose-catalogs`) | ui.coo.ee/start |
 | Review add-on | none | none | `compose-preview-review`, `compose-preview-ci` | `compose-review` (unchanged) | via next-step hint |
 
 `compose-preview` is **soft-deprecated**: every surface named that keeps working for a deprecation
@@ -70,8 +70,45 @@ behind them, go once the deprecation window closes. `mcp serve` is the one launc
 because the plugin's MCP config names it and the MCP binary lives in another repository; the
 alternative (the plugin names `compose-render-mcp` directly) is an open question.
 
-`serve`, `browse`, `design`, `a2ui`, `auth` and `rc upload` talk to a preview server, so they
-become `compose-preview-server <command>`, which is already the binary the first four exec.
+`serve`, `browse`, `design`, `a2ui` and `rc upload` talk to a preview server, so they become
+`compose-preview-server <command>`, which is already the binary the first four exec. `auth` goes
+to `compose-catalog`, below.
+
+**`compose-catalog`** is new: a small client for the hosted component catalogs
+(`preview.coo.ee`, or any `compose-preview serve` deployment). Today the only ways to find a
+library component are the web pages or the hosted MCP tools, and neither searches:
+`catalog_list_previews` returns a catalog's previews and the agent filters them itself.
+
+```text
+compose-catalog list                                    the catalogs, with ids and preview counts
+compose-catalog search [<text>] [--catalog <id>] [--tag <t>]… [--component <name>]
+                       [--form-factor phone|wear|tv|xr] [--svg] [--limit <n>] [--json]
+compose-catalog show   <ref>                            metadata, tags, parameters, devices, data products, links
+compose-catalog get    <ref> [-o <file>] [--format png|svg]   the published snapshot; renders nothing
+compose-catalog render <ref> [--device <id>] [--dark] [--font-scale <f>] [-o <file>]   needs `live`
+compose-catalog history <ref> [--diff]
+compose-catalog devices
+compose-catalog auth   request|status|revoke
+compose-catalog mcp    call <tool> --input <args.json>  every other hosted tool (R2)
+```
+
+`<ref>` is `<catalog>/<previewId>` or a preview URI from `search`. `--server <url>` (or
+`COMPOSE_CATALOG_SERVER`) picks the deployment, `https://preview.coo.ee` by default. `search`
+matches `<text>` against the preview's id, function name, display name and component; `--tag`
+and the other filters narrow by published metadata and intersect. Results are ranked and come
+with the published snapshot's URL, so a person can open them and an agent can `get` one without
+another lookup.
+
+It needs one server change, made under R2 in both places: a `catalog_search` MCP tool and the
+HTTP endpoint behind it, with the same input and output schema, over the index the catalog store
+already builds. Tags are the one field that may not exist yet: if the published preview metadata
+doesn't carry them, publishing gains a `tags` field (from `@Preview(group=…)` and catalog
+annotations), and `search --tag` fails with that explanation until a catalog has republished.
+
+It ships from compose-preview-server, which owns the catalog API and the access grants, as a
+second launcher in the same distribution. The `compose-catalog` skill documents it beside the MCP
+tools, and the `compose-ui-builder` plugin's setup skill installs it only on hosts with a shell;
+hosts without one keep using the MCP tools.
 
 **`android-simulator`** needs no new CLI, only three additions in its own repository:
 `android-simulator mcp serve` (the `simulator_*` tools, moved from compose-preview-mcp and now
@@ -97,7 +134,7 @@ from the native commands, so the alias table is a small change.
 | --- | --- | --- |
 | `compose-render` (stdio) | `render_preview`, `render_matrix`, `record_preview`, `history_*`, `list_*`, data products | compose-preview-mcp, minus simulator |
 | `android-simulator` (stdio) | `simulator_*` | compose-preview-mcp → android-simulator |
-| `compose-preview-catalog` (hosted) | `catalog_*`, `ui_builder_*` | unchanged |
+| `compose-preview-catalog` (hosted) | `catalog_*`, `ui_builder_*` | unchanged, plus a new `catalog_search` (see `compose-catalog` above) |
 
 compose-preview-mcp keeps its repository and becomes the render server; it publishes under the new
 server name and keeps answering to the old one in host configs for the window (`mcp install`
@@ -358,6 +395,9 @@ learns the old commands under the new name.
    the `compose-preview` skill becomes a stub, `install.sh` stops installing it by default,
    compose-preview-mcp drops the simulator tools, `compose-render` and `compose-ui-builder`
    launchers ship.
+
+`compose-catalog` and `catalog_search` need nothing from the other steps and can ship first, in
+compose-preview-server, with `compose-preview auth` forwarding to `compose-catalog auth`.
 6. **End the window** after two minor releases of each train, or 90 days, whichever is later:
    remove the `compose-preview` plugin from the marketplace, the stub skill, the alias launcher
    script, and `ReleasedDistribution`'s server, MCP and simulator entries with their provisioning.
@@ -372,3 +412,5 @@ learns the old commands under the new name.
    needs one.
 4. **Is a local UI Builder MCP server in scope?** It would let the desktop app serve the builder
    tools offline, but it is a new server, not a split of an existing one.
+5. **Does `compose-catalog` need a JVM?** Every other CLI here does, and a coding host that
+   renders already has one. A native build would let shell-only hosts without Java use it too.

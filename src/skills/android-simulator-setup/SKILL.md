@@ -14,8 +14,8 @@ The plugin's MCP server is `android-simulator mcp serve`, from the `android-simu
      Then rerun the check. If it is still not found, say a new terminal or a restart of the app
      is needed, and stop.
    - If `android-simulator mcp serve --help` reports an unknown command, the installed release is
-     older than the MCP server: `android-simulator self-update` (or the package manager for an
-     installer package), then restart the app so the server starts. Until then the `simulator_*`
+     older than 0.7.0, the first with the MCP server: `android-simulator self-update` (or the
+     package manager for an installer package), then restart the app so the server starts. Until then the `simulator_*`
      tools are also served by `compose-preview mcp serve`.
 2. **Java and SDK.** The simulator needs Java 21 and an Android SDK platform. A launch error that
    names either is reported as it is, with the fix it gives (`--java <jdk>`, `ANDROID_HOME`, or

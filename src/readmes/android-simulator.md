@@ -12,8 +12,8 @@ install steps for each harness are in its
 
 ## Requirements
 
-The `android-simulator` command on `PATH`, from a release after v0.6.0 (the
-first with `android-simulator mcp serve`), Java 21 and an Android SDK platform.
+The `android-simulator` command on `PATH`, 0.7.0 or later (the first release
+with `android-simulator mcp serve`), Java 21 and an Android SDK platform.
 Install it with:
 
 ```sh

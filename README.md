@@ -5,14 +5,23 @@ Designing a new screen with an agent? Start at <https://ui.coo.ee/start>.
 
 ## Quick start
 
-Install one plugin, `compose-preview`, for your host.
+Install the plugin for what you want to do. Each one stands alone, and they
+combine without duplicating anything.
+
+| You want to | Plugin |
+| --- | --- |
+| Render and review your project's previews | `compose-render` |
+| Run a whole app without an emulator | `android-simulator` |
+| Design screens from the Material 3 and Wear catalogs | `compose-ui-builder` |
 
 Claude Code:
 
 ```text
 /plugin marketplace add yschimke/compose-agent-plugins
-/plugin install compose-preview@compose-agent-plugins
+/plugin install compose-render@compose-agent-plugins
 ```
+
+(or `android-simulator@compose-agent-plugins`, `compose-ui-builder@compose-agent-plugins`).
 
 Codex:
 
@@ -20,7 +29,10 @@ Codex:
 codex plugin marketplace add yschimke/compose-agent-plugins
 ```
 
-then enable `compose-preview` from `/plugins`.
+then enable the plugins you want from `/plugins`.
+
+Antigravity, Cursor and OpenCode install the combined `compose-preview` plugin,
+which also stays supported on the hosts above; see [Plugins](#plugins).
 
 Antigravity:
 
@@ -62,7 +74,8 @@ MCP server `https://preview.coo.ee/mcp` directly. Don't install both:
 
 ## Plugins
 
-- **`compose-preview`**: the one plugin for coding agents. Renders your
+- **`compose-preview`**: the combined plugin, and the install for Antigravity,
+  Cursor and OpenCode. Renders your
   project's previews through the local `compose-preview mcp serve` server and
   reaches the hosted catalogs and UI Builder through `compose-preview-catalog`;
   ships the `compose-preview`, `compose-catalog`, `compose-design-review`,
@@ -79,13 +92,13 @@ MCP server `https://preview.coo.ee/mcp` directly. Don't install both:
     hooks). Needs the `compose-preview` CLI and Java 17.
   - **`android-simulator`**: run a whole app with no emulator (the
     `android-simulator mcp serve` server and the `android-simulator` skill).
-    Needs `android-simulator` from a release after v0.6.0, and Java 21.
+    Needs `android-simulator` 0.7.0 or later, and Java 21.
   - **`compose-ui-builder`**: design screens from the hosted catalogs (the
     hosted server, the `compose-ui-builder`, `compose-catalog` and
     `compose-design-review` skills). Needs nothing local.
 
-  `compose-preview` stays the default install until the targeted plugins
-  replace it.
+  They are the recommended install in Claude Code and Codex; `compose-preview`
+  stays supported there while they are tried out.
 - **`compose-review`** (optional): the `compose-preview-review` and
   `compose-preview-ci` skills, to review Compose UI pull requests and set up CI
   that posts before/after previews. Your agent offers it when it is relevant.

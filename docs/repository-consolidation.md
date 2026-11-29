@@ -1,6 +1,7 @@
 # Repository consolidation
 
-This is a proposal, not a rule. It belongs next to compose-ai-tools'
+This is a proposal, not a rule. Splitting the agent-facing surfaces per product, which comes before
+step 3, is proposed separately in [product split](product-split.md). It belongs next to compose-ai-tools'
 [`REPOSITORY_LAYERS.md`](https://github.com/yschimke/compose-ai-tools/blob/main/docs/design/REPOSITORY_LAYERS.md).
 It starts here because its first step is in this repository.
 

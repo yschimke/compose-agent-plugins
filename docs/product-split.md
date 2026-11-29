@@ -1,0 +1,251 @@
+# Product split: one entry point per tool
+
+**Status: proposal.** Nothing here is a rule yet. If accepted it supersedes the "one install per
+host" level of [adoption](adoption.md) and adds a step before step 3 of
+[repository consolidation](repository-consolidation.md#order). It touches five repositories; each
+change below names the one it lands in.
+
+## The problem
+
+`compose-preview` started as one tool that rendered `@Preview` functions. The name now covers four
+products from five release trains, and every agent surface (CLI, MCP, skill, plugin, installer)
+bundles all of them under that one name.
+
+| Surface | What `compose-preview` carries today | Owned by |
+| --- | --- | --- |
+| CLI | 36 commands. 9 of them only find, download and exec another repository's binary: `serve`, `browse`, `ui-builder`, `design`, `a2ui` (preview server), `mcp serve` (compose-preview-mcp), `android-simulator`, `launch`, `dwf-runtime` (android-simulator). Each has its own flag, environment variable, cache directory and version pin in `ReleasedDistribution`. | compose-ai-tools |
+| Local MCP | `compose-preview-mcp`: render, history and data tools plus 9 `simulator_*` tools. A new simulator command needs a PR here after the simulator ships it (android-simulator's launcher design docs say so). | compose-preview-mcp |
+| Hosted MCP | `compose-preview-catalog` at `preview.coo.ee/mcp`: about 11 `catalog_*` and 34 `ui_builder_*` tools. | compose-preview-server, compose-ui-builder |
+| Skill | `compose-preview`: one description for "render a preview" *and* "run an APK without an emulator"; 27 references, about 5,500 lines, 5 of them (about 1,170 lines) for the simulator. | yschimke/skills |
+| Plugin | `compose-preview`: both MCP servers, 5 skills, 3 hooks (including a 360 s Stop gate), an agent. `render_preview` and `simulator_open` are both eager tools. One version, 0.17.0, for content from four trains. | this repository |
+| Install / update | `install.sh` (1,327 lines) installs the CLI *and* the skills. `compose-preview update` re-runs it, prunes the MCP cache and repairs host configs. The server and simulator are fetched lazily on first use, so "update" does not update them. | yschimke/skills, compose-ai-tools |
+
+What this costs:
+
+- **Wrong-tool context.** Someone rendering previews loads the simulator tools and the UI Builder
+  tool list; someone designing a screen in the builder gets the render hooks and a JDK
+  prerequisite. Hosts without deferred tool loading (Codex, Cursor, Gemini CLI) pay for every
+  tool in every session.
+- **A version nobody can read.** "compose-preview 0.x" says nothing about which simulator or
+  server you get. Bug reports have to collect four versions, and `doctor` has to explain the
+  lazy-provisioning rules to find them.
+- **Releases that wait on each other.** A simulator feature is usable by agents only after an
+  android-simulator release, a compose-preview-mcp change and release, and a plugin release. The
+  UI Builder's tool text ships through a skill whose name says "preview".
+- **Triggering by accident.** "Run my app" and "design a screen" both match a skill named for
+  previews, and the reverse misses happen too: an agent asked to run an APK doesn't think of a
+  preview tool.
+
+The good news is that the split already exists underneath. Each product has its own repository,
+binary and release; the simulator ships native installers; the UI Builder has a desktop app; the
+two doors (`preview.coo.ee/start`, `ui.coo.ee/start`) are already per intent. Only the agent-facing
+layer still pretends it is one tool.
+
+## The proposal
+
+Three products, each with **one binary, one MCP server, one skill, one plugin and one release
+train**, named the same way everywhere. A fourth row is the optional review add-on that already
+exists.
+
+| Product | CLI | MCP server | Skill(s) | Plugin | Door |
+| --- | --- | --- | --- | --- | --- |
+| **Compose Render**: render, inspect and diff `@Preview`s offline | `compose-render` (compose-ai-tools) | `compose-render` (stdio, from compose-preview-mcp) | `compose-render`, `compose-design-review` | `compose-render` | preview.coo.ee/start |
+| **Android Simulator**: run a whole APK on the JVM | `android-simulator` (exists) | `android-simulator mcp` (stdio, new, in android-simulator) | `android-simulator` | `android-simulator` | new: a "Run my app" section on preview.coo.ee/start until it earns its own |
+| **Compose UI Builder**: design screens against hosted catalogs | `compose-ui-builder` (desktop app + launcher, compose-ui-builder) | `compose-preview-catalog` (hosted, unchanged URL) | `compose-ui-builder`, `compose-catalog` | `compose-ui-builder` (absorbs `compose-catalogs`) | ui.coo.ee/start |
+| Review add-on | none | none | `compose-preview-review`, `compose-preview-ci` | `compose-review` (unchanged) | via next-step hint |
+
+`compose-preview` is **soft-deprecated**: every surface named that keeps working for a deprecation
+window, says once where to go, and forwards. Nothing breaks on the day of the split.
+
+The Gradle plugin is out of scope. `ee.schimke.composeai.preview` and the `composePreview*` tasks
+are named for what they do — previews — and nobody installs them through an agent front door.
+
+### CLI
+
+**`compose-render`** is the compose-ai-tools distribution with only the commands that are its own:
+
+```
+compose-render  render | list | show | show-resources | doctor
+                inspect   a11y diff-semantics devices extensions guidelines review history
+                          history-manifest profile rc
+                capture   render-matrix render-cases record bundle
+                setup     provision pin init-script auth bazel buck self-update
+                mcp       install | doctor          (registers compose-render's MCP server only)
+                build-host --stdio                  (spawned by the preview server; stays here)
+```
+
+It drops every launcher. `ReleasedDistribution.SERVER`, `.MCP` and `.SIMULATOR`, and the
+provisioning code behind them, go once the deprecation window closes. `mcp serve` is the one
+launcher that stays, because the plugin's MCP config names it and the MCP binary lives in another
+repository; the alternative (the plugin names `compose-render-mcp` directly) is an open question.
+
+`share-preview` stays with render (it uploads a render); `serve`, `browse`, `design` and `a2ui`
+become `compose-preview-server <command>` directly, which is already the binary they exec.
+
+**`android-simulator`** needs no new CLI, only three additions in its own repository:
+`android-simulator mcp serve` (the `simulator_*` tools, moved from compose-preview-mcp and now
+versioned with the `--control stdio` protocol they wrap), `android-simulator mcp install`, and
+`android-simulator self-update` for the tarball install (the `.deb`, `.msi`, `.dmg` and pacman
+paths keep their package manager). `dwf-runtime` becomes `android-simulator dwf-runtime`.
+
+**`compose-ui-builder`** is the `ui-builder-desktop` distribution's launcher. `compose-ui-builder
+open [<project>]` replaces `compose-preview ui-builder` and finds a local `compose-render
+build-host` the same way the server does today. It needs no MCP server of its own while the
+builder's tools are hosted; a local one is a later decision, not part of this split.
+
+**`compose-preview`** keeps every command it has today for the window. Each one prints one line
+to stderr, at most once a day per command —
+`compose-preview render is now compose-render render; this alias goes away in <version>` — and
+then runs. A launcher command execs the new binary rather than provisioning its own copy, and
+installs it with the new installer if it is missing. `CliRouter` already separates the launchers
+from the native commands, so the alias table is a small change.
+
+### MCP servers
+
+| Server | Tools | Moves from |
+| --- | --- | --- |
+| `compose-render` (stdio) | `render_preview`, `render_matrix`, `record_preview`, `history_*`, `list_*`, data products | compose-preview-mcp, minus simulator |
+| `android-simulator` (stdio) | `simulator_*` | compose-preview-mcp → android-simulator |
+| `compose-preview-catalog` (hosted) | `catalog_*`, `ui_builder_*` | unchanged |
+
+compose-preview-mcp keeps its repository and becomes the render server; it publishes under the new
+server name and keeps answering to the old one in host configs for the window (`mcp install`
+rewrites the entry, as `McpHostRepair` already does for stale launchers). Each server's
+`initialize` instructions name its own skill and nothing else, so a host that loads only the
+server still gets pointed at the right workflow.
+
+The hosted server is left whole on purpose. Splitting `catalog_*` from `ui_builder_*` would put a
+second hosted URL and a second token on every no-shell host, which is the setup those users can
+least afford. If the builder's 34 tools turn out to dominate catalog-only sessions, the server can
+expose them behind a capability flag instead.
+
+### Skills (yschimke/skills)
+
+| New skill | Made from | Description triggers on |
+| --- | --- | --- |
+| `compose-render` | `compose-preview` minus the rows below | rendering, showing or verifying a composable or `@Preview`, before/after |
+| `compose-design-review` | `design-guidelines.md`, `a11y.md` | reviewing UI against Material / Wear / accessibility guidance |
+| `android-simulator` | the five `simulator*.md` references | running an APK, an app or a test suite without an emulator or device |
+| `compose-catalog` | `catalog-mcp.md`, `server-access.md` | what a library component (Material 3, Wear M3) looks like; no project needed |
+| `compose-ui-builder` | unchanged | unchanged |
+
+`compose-render` should come out about two-thirds the size of today's `compose-preview` references. Wear tiles,
+Remote Compose, runtime-permission states and data products stay with it: they are things you
+render. `permissions.md` (agent-harness permission rules) names hosts, so it moves to this
+repository's host setup instead. Each new skill keeps
+the [context budget](adoption.md#context-budget) and its own "Offer the next step" table, so the
+cookie trail between products still exists — it now crosses a plugin boundary and says which
+plugin to install.
+
+`compose-preview` stays in the repository for the window as a stub: a description that still
+triggers on the old phrases and a body of a few lines that names the four skills above and how to
+install them. `install.sh` and `npx skills add yschimke/skills` stop installing it by default on
+day one; only existing installs keep it, until `self-update` removes it.
+
+### Plugins (this repository)
+
+| Plugin | MCP | Skills | Hooks |
+| --- | --- | --- | --- |
+| `compose-render` | `compose-render` | `compose-render`, `compose-design-review`, `harness-notes`, `compose-render-setup` | edit reminder, Stop gate, SessionStart summary |
+| `android-simulator` | `android-simulator` | `android-simulator`, `android-simulator-setup` | none |
+| `compose-ui-builder` | `compose-preview-catalog` | `compose-ui-builder`, `compose-catalog`, `compose-ui-builder-setup` | none |
+| `compose-review` | none | unchanged | none |
+| `pr-watch` | none | unchanged | unchanged |
+| `compose-preview` (deprecated) | as today | as today, plus a one-time SessionStart notice | as today |
+
+`compose-catalogs` folds into `compose-ui-builder`: both are the hosted server with the builder
+skill, and the "don't install both" warning goes away because the render plugin no longer carries
+the hosted server. A coding agent that wants library components and its own renders installs both
+`compose-render` and `compose-ui-builder`, which is now allowed and does not duplicate a server.
+
+`compose-preview` stays generated from `src/plugins.json` as the union of the three, so it costs
+nothing to keep alive, and its SessionStart hook prints one line with the replacement install
+commands. It stops receiving new skills at the start of the window and is removed from the
+marketplace at the end.
+
+Two generator changes make this work: per-plugin `version` values that release separately (see
+below), and a way for several plugins to carry `harness-notes` without colliding where a host
+installs skills into one shared directory (Cursor, Antigravity). The simplest answer is a
+per-plugin copy under a plugin-prefixed name; that is an open question below.
+
+`pr-watch` is not Compose-specific and arguably belongs in a general repository. This split is a
+good moment to decide, but it does not depend on it.
+
+### Install and update
+
+**One install per intent, one installer per binary.** Each product's repository publishes its own
+`install.sh` beside its release assets, installs only its own binary, and owns its own
+`self-update`:
+
+```sh
+curl -fsSL https://github.com/yschimke/compose-ai-tools/releases/latest/download/install.sh | bash
+curl -fsSL https://github.com/yschimke/android-simulator/releases/latest/download/install.sh | bash
+```
+
+The skills installer (`yschimke/skills/scripts/install.sh`) installs skills and nothing else; it
+prints which binary each installed skill needs and the one command that gets it. That splits a
+1,300-line script along the line it already has inside it.
+
+Updates follow ownership:
+
+| What | Updated by |
+| --- | --- |
+| A plugin and its skills | the host's plugin update (Claude Code, Codex), or re-running the host installer |
+| Skills without a plugin | `npx skills update`, or re-running the skills installer |
+| A CLI and its MCP server | that CLI's `self-update` (or the OS package manager for the simulator's installers) |
+| The hosted server | nothing; it is hosted |
+
+Lazy provisioning of *other* repositories' binaries ends with the launchers. A missing binary is an
+error with one install command in it, not a silent download, which also removes a network
+dependency `NetworkPolicy` currently has to gate.
+
+**Compatibility is declared, not assumed.** Each skill's front matter states the minimum version of
+the binary it documents; each MCP server reports its version in `initialize`; each `setup` skill
+compares the two once and says which to update. That replaces `doctor` reconstructing four
+versions after the fact.
+
+### Releases
+
+| Train | Repository | Change |
+| --- | --- | --- |
+| `compose-render` CLI | compose-ai-tools | none to the train; the distribution gains a `compose-render` launcher and keeps `compose-preview` as an alias script for the window |
+| `compose-render` MCP | compose-preview-mcp | loses the simulator tools; renames the published server |
+| `android-simulator` | android-simulator | gains `mcp`, `self-update` and an `install.sh` asset; simulator tool changes now ship in the same release as the protocol |
+| `compose-ui-builder` | compose-ui-builder | gains the `compose-ui-builder` launcher |
+| skills | yschimke/skills | unchanged train; skills are added, `compose-preview` becomes a stub |
+| plugins | this repository | one release-please component **per plugin**, so a simulator-only change does not bump `compose-render` |
+
+The cross-repository train in
+[`CROSS_REPO_RELEASES.md`](https://github.com/yschimke/compose-ai-tools/blob/main/docs/design/CROSS_REPO_RELEASES.md)
+gets shorter for the simulator: android-simulator → this repository, with compose-preview-mcp off
+the path.
+
+## Order
+
+Every step is additive until step 5, so each can land and be reverted on its own.
+
+1. **Names: decided.** The render product is `compose-render`; `compose-preview` is the deprecated
+   umbrella name, not kept for the narrowed product.
+2. **android-simulator: `mcp serve`.** Port the `simulator_*` tools, keeping their names and
+   schemas so an agent sees no difference. compose-preview-mcp keeps its copy for now.
+3. **yschimke/skills: add the new skills** beside `compose-preview`, which is unchanged until step 5.
+4. **This repository: add the three plugins and per-plugin versions.** `compose-preview` is
+   regenerated as the union. Front doors and the adoption doc move to "one install per intent".
+5. **Start the window.** Deprecation lines in the CLI aliases, the plugin's SessionStart notice,
+   the `compose-preview` skill becomes a stub, `install.sh` stops installing it by default,
+   compose-preview-mcp drops the simulator tools, `compose-render` and `compose-ui-builder`
+   launchers ship.
+6. **End the window** after two minor releases of each train, or 90 days, whichever is later:
+   remove the `compose-preview` plugin from the marketplace, the stub skill, the alias launcher
+   script, and `ReleasedDistribution`'s server, MCP and simulator entries with their provisioning.
+
+## Open questions
+
+1. **Does the render plugin's MCP config name `compose-render mcp serve` or the MCP binary
+   directly?** Direct removes the last launcher but makes the plugin depend on a second install.
+2. **`harness-notes` in several plugins.** Prefixed per-plugin copies, or one small shared
+   `compose-agent-notes` plugin the others list as a dependency where the host supports one.
+3. **A third door for the simulator**, or a section on preview.coo.ee/start until usage shows it
+   needs one.
+4. **Is a local UI Builder MCP server in scope?** It would let the desktop app serve the builder
+   tools offline, but it is a new server, not a split of an existing one.

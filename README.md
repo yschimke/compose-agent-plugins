@@ -31,8 +31,8 @@ codex plugin marketplace add yschimke/compose-agent-plugins
 
 then enable the plugins you want from `/plugins`.
 
-Antigravity, Cursor and OpenCode still install the combined `compose-preview`
-plugin, which is deprecated on the hosts above; see [Plugins](#plugins).
+Antigravity, Cursor and OpenCode install the combined `compose-preview` plugin,
+which also stays supported on the hosts above; see [Plugins](#plugins).
 
 Antigravity:
 
@@ -74,8 +74,8 @@ MCP server `https://preview.coo.ee/mcp` directly. Don't install both:
 
 ## Plugins
 
-- **`compose-preview`** (deprecated in Claude Code and Codex; still the install
-  for Antigravity, Cursor and OpenCode): the combined plugin. Renders your
+- **`compose-preview`**: the combined plugin, and the install for Antigravity,
+  Cursor and OpenCode. Renders your
   project's previews through the local `compose-preview mcp serve` server and
   reaches the hosted catalogs and UI Builder through `compose-preview-catalog`;
   ships the `compose-preview`, `compose-catalog`, `compose-design-review`,
@@ -97,7 +97,8 @@ MCP server `https://preview.coo.ee/mcp` directly. Don't install both:
     hosted server, the `compose-ui-builder`, `compose-catalog` and
     `compose-design-review` skills). Needs nothing local.
 
-  They replace `compose-preview` in Claude Code and Codex.
+  They are the recommended install in Claude Code and Codex; `compose-preview`
+  stays supported there while they are tried out.
 - **`compose-review`** (optional): the `compose-preview-review` and
   `compose-preview-ci` skills, to review Compose UI pull requests and set up CI
   that posts before/after previews. Your agent offers it when it is relevant.

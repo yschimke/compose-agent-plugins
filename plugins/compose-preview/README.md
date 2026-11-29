@@ -33,12 +33,6 @@ server needs none of this.
   [`yschimke/skills`](https://github.com/yschimke/skills) at the commit recorded
   in this repository's `src/vendor/skills/provenance.json`, and the
   `compose-preview-setup` onboarding skill.
-- A `SessionStart` hook, `scripts/deprecation-notice.sh`, that at most once a
-  week tells the agent this plugin is deprecated in favour of `compose-render`,
-  `android-simulator` and `compose-ui-builder`, with the install commands for
-  its host. It prints fixed text, keeps a day number in
-  `~/.cache/composeai/plugin-deprecation-notice`, and
-  `COMPOSE_PREVIEW_NO_DEPRECATION=1` silences it.
 - A `SessionStart` hook, `scripts/session-start-summary.sh`, that asks the
   `compose-preview` CLI for its status and reports only fixed status words and
   counts.

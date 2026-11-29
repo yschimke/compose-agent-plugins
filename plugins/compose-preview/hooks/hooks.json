@@ -22,16 +22,6 @@
           }
         ],
         "matcher": "startup"
-      },
-      {
-        "hooks": [
-          {
-            "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/deprecation-notice.sh\" --harness=claude",
-            "timeout": 5,
-            "type": "command"
-          }
-        ],
-        "matcher": "startup"
       }
     ],
     "Stop": [

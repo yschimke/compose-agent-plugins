@@ -412,8 +412,8 @@ learns the old commands under the new name.
    regenerated as the union. Front doors and the adoption doc move to "one install per intent".
 5. **Start the window.** Started: `compose-render` ships in compose-ai-tools 2.105.0 with the
    `compose-preview` alias's notice, `android-simulator mcp serve` in android-simulator 0.7.0, and
-   the `compose-preview` plugin's weekly notice with a per-intent quick start for Claude Code and
-   Codex. compose-preview-mcp keeps the simulator tools until the window ends, because the
+   a per-intent quick start for Claude Code and Codex. The `compose-preview` plugin's own
+   deprecation notice waits until the targeted plugins and upgrades from it have been tried. compose-preview-mcp keeps the simulator tools until the window ends, because the
    combined plugin still reaches the simulator through them. Still to do: the skills switch their
    CLI commands to `compose-render` and the `compose-preview` skill becomes a stub, `install.sh`
    stops installing it by default, the Antigravity, Cursor and OpenCode installers learn the

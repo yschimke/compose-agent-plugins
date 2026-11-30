@@ -372,6 +372,52 @@ def validate_manifest_schema(manifest: object, schema_file: str, path: Path) -> 
     )
 
 
+def parse_yaml_frontmatter(path: Path, lines: list[str]) -> dict[str, object]:
+    """Parse YAML frontmatter strictly so unquoted `: ` values (which break `npx skills add`) fail."""
+    fm_text = "\n".join(lines)
+    try:
+        import yaml  # type: ignore[import-not-found]
+    except ImportError:
+        yaml = None
+    if yaml is not None:
+        try:
+            parsed = yaml.safe_load(fm_text)
+        except Exception as error:
+            raise ValueError(f"{path}: invalid YAML frontmatter: {error}") from error
+        if not isinstance(parsed, dict):
+            raise ValueError(f"{path}: YAML frontmatter must be a mapping")
+        return parsed
+
+    fields: dict[str, object] = {}
+    for line in lines:
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        key, separator, value = line.partition(":")
+        if not separator:
+            raise ValueError(f"{path}: invalid YAML frontmatter line: {line!r}")
+        raw_value = value.strip()
+        if raw_value.startswith('"'):
+            if not raw_value.endswith('"') or len(raw_value) < 2:
+                raise ValueError(f"{path}: unterminated double-quoted YAML scalar in {key.strip()!r}")
+            try:
+                parsed_value = json.loads(raw_value)
+            except json.JSONDecodeError as error:
+                raise ValueError(f"{path}: invalid double-quoted YAML scalar in {key.strip()!r}: {error}") from error
+        elif raw_value.startswith("'"):
+            if not raw_value.endswith("'") or len(raw_value) < 2:
+                raise ValueError(f"{path}: unterminated single-quoted YAML scalar in {key.strip()!r}")
+            parsed_value = raw_value[1:-1].replace("''", "'")
+        else:
+            if ": " in raw_value or raw_value.endswith(":"):
+                raise ValueError(
+                    f"{path}: unquoted ':' in YAML frontmatter value for {key.strip()!r}; quote the value",
+                )
+            parsed_value = raw_value
+        fields[key.strip()] = parsed_value
+    return fields
+
+
 def validate_skill(path: Path) -> None:
     lines = path.read_text(encoding="utf-8").splitlines()
     if len(lines) < 3 or lines[0] != "---":
@@ -380,16 +426,12 @@ def validate_skill(path: Path) -> None:
         end = lines.index("---", 1)
     except ValueError as error:
         raise ValueError(f"{path}: unterminated YAML frontmatter") from error
-    fields = {}
-    for line in lines[1:end]:
-        key, separator, value = line.partition(":")
-        if separator:
-            fields[key.strip()] = value.strip().strip('"')
-    name = fields.get("name", "")
-    description = fields.get("description", "")
-    if not NAME.fullmatch(name) or len(name) > 64:
+    fields = parse_yaml_frontmatter(path, lines[1:end])
+    raw_name = fields.get("name")
+    raw_description = fields.get("description")
+    if not isinstance(raw_name, str) or not NAME.fullmatch(raw_name) or len(raw_name) > 64:
         raise ValueError(f"{path}: name must be lowercase hyphen-case and at most 64 characters")
-    if not description or len(description) > 1024:
+    if not isinstance(raw_description, str) or not raw_description.strip() or len(raw_description) > 1024:
         raise ValueError(f"{path}: description must be 1 to 1024 characters")
 
 

@@ -8,11 +8,13 @@ description: Run right after the android-simulator plugin is installed, or when 
 This is the plugin's onboarding skill. Keep it to a few commands and report each step in one line.
 The plugin's MCP server is `android-simulator mcp serve`, from the `android-simulator` command.
 
-1. **Command.** Run `android-simulator --help`.
+1. **Command.** Run `android-simulator --help` (in non-interactive shells where `~/.local/bin` is
+   not on `PATH`, check `~/.local/bin/android-simulator --help` too).
    - If it is missing, tell the person and offer the installer. Run it only once they agree:
      `curl -fsSL https://raw.githubusercontent.com/yschimke/android-simulator/main/scripts/install.sh | bash`
-     Then rerun the check. If it is still not found, say a new terminal or a restart of the app
-     is needed, and stop.
+     Then rerun the check (or `~/.local/bin/android-simulator --help`). If `android-simulator` is
+     still not on `PATH`, note `export PATH="$HOME/.local/bin:$PATH"` or a new terminal / app
+     restart, and stop.
    - If `android-simulator mcp serve --help` reports an unknown command, the installed release is
      older than 0.7.0, the first with the MCP server: `android-simulator self-update` (or the
      package manager for an installer package), then restart the app so the server starts. Until then the `simulator_*`

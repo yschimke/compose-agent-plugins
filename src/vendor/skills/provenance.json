@@ -1,6 +1,6 @@
 {
   "$comment": "Written by scripts/update-skills.py. Do not edit the vendored skills; scripts/check_generated.py checks them against this file.",
-  "commit": "023725d17f8c1524c95e5d9f14ee7345dcfc45b4",
+  "commit": "fd0e1496a31b410f66751ec5e851d4e45a0c4f63",
   "files": {
     "android-simulator/SKILL.md": {
       "mode": "100644",
@@ -8,7 +8,7 @@
     },
     "android-simulator/references/simulator-iterate.md": {
       "mode": "100644",
-      "sha256": "f7d7c545214b3171fff0980f46a9d2cb6e1b59bd5a95ce8031c02a025bc80751"
+      "sha256": "a5e51e09bfce81d1c3cf828a61ad3342215035dbd58b0214a36fea9b2a6aa8a6"
     },
     "android-simulator/references/simulator-network.md": {
       "mode": "100644",
@@ -20,11 +20,11 @@
     },
     "android-simulator/references/simulator-wear.md": {
       "mode": "100644",
-      "sha256": "9154f8e0a05e6b3be87856224d7b6e1b1ea056d8696728f2f4896b6849d04428"
+      "sha256": "2d855763bd1b34946667b07da646ccce068a21171304125517a4dbbcb6956712"
     },
     "android-simulator/references/simulator.md": {
       "mode": "100644",
-      "sha256": "f92261d5d2210617ea25c31267eefda6897b49a748e949f79b1c9f6008d4369b"
+      "sha256": "aa81d0467c985795a74e558a44383cf75abe2429b10aa3016d42191e0e98960a"
     },
     "compose-catalog/SKILL.md": {
       "mode": "100644",
@@ -40,11 +40,11 @@
     },
     "compose-design-review/SKILL.md": {
       "mode": "100644",
-      "sha256": "5ec6c6c7ea5fb77e1b350b035f51754f5475261ec97b6b61b46bbe4baf207a14"
+      "sha256": "38b4d632d36e8980416ccfeff7dd1e85de40e8a23d4f504fec9163cbb29a0229"
     },
     "compose-design-review/references/a11y.md": {
       "mode": "100644",
-      "sha256": "944547dd729cc1d283bf21e45f53c78278a4ef02adb632f2b928f12664dac7f5"
+      "sha256": "5ebd4a2844f5ee89c58c34d9e0c9aa14579850a72d9c2826aafe9483da133b37"
     },
     "compose-design-review/references/design-guidelines.md": {
       "mode": "100644",
@@ -56,7 +56,7 @@
     },
     "compose-preview-ci/references/cost-and-scoping.md": {
       "mode": "100644",
-      "sha256": "fef0a859a27b647df20d016c9d52a6477937f365293961ed9382f11838818168"
+      "sha256": "b16efab8ad29827a7dbe758dec95372707dcc2b9a10897fddb792b8edcca6b8c"
     },
     "compose-preview-ci/references/fork-prs.md": {
       "mode": "100644",
@@ -64,15 +64,15 @@
     },
     "compose-preview-review/SKILL.md": {
       "mode": "100644",
-      "sha256": "f8b7921e885178b23638b4547643ca17b16ca9c832e33a5bbcffa943445cfc63"
+      "sha256": "f335be9946fcaba0d69b7d2053a9c7157de64c1e49010004c46d145e18911aad"
     },
     "compose-preview-review/references/agent-audits.md": {
       "mode": "100644",
-      "sha256": "0a6797f240d986ce95c7582e66d98f7f989efef1693b3b3494cd78082ce470dd"
+      "sha256": "87202015264d2e603143a5de90fff4c945e69b693c249f218fe8eaa473459981"
     },
     "compose-preview-review/references/agent-pr.md": {
       "mode": "100644",
-      "sha256": "45a5dc39e930767d043482612aafbe3f5f62bd79eb749b31558a4dfcda6bacc4"
+      "sha256": "8a1a0bc63b75c61b1b2649dace353e6bee414e5eead95cc49955a7578f4ebce6"
     },
     "compose-preview-review/references/ci-agent-sessions.md": {
       "mode": "100644",
@@ -84,11 +84,11 @@
     },
     "compose-preview-review/references/mcp-review.md": {
       "mode": "100644",
-      "sha256": "22881ae8cfb56761d5a5e71a129e88dd625fe1aeadff3e41f142ceb1e69cee28"
+      "sha256": "b8a53450886bad4ba1b4afb6ceb9ed61d46f48323f46fe338b81b48a12b97e14"
     },
     "compose-preview-review/references/stability.md": {
       "mode": "100644",
-      "sha256": "28f279b24eff56f48f6fdac2625db06e6e8e963b2a21d300afb6b429394d4285"
+      "sha256": "34bbede5febbf7bafd10b6b87a66084d48d1cdd8d220f36f121f61cd02cf658c"
     },
     "compose-preview-review/scripts/run-agent-audit-samples.py": {
       "mode": "100755",
@@ -100,7 +100,7 @@
     },
     "compose-preview/SKILL.md": {
       "mode": "100644",
-      "sha256": "4e602d284b5d989f53c683c6f1e21fbb611dd0836149b0d785443f81392fbb77"
+      "sha256": "c47a7827df2e8df4c44ceb9d92a79f51f5d80774526510d0c671a1afb9227cec"
     },
     "compose-preview/references/agent-cloud.md": {
       "mode": "100644",
@@ -108,7 +108,7 @@
     },
     "compose-preview/references/agent-loop.md": {
       "mode": "100644",
-      "sha256": "02f4642f34947b57fa15284c74f7af1b416d379b23d4aff0410763e81160db4b"
+      "sha256": "9a2d729fa60fa8b9b139a1675568916a0e2be02d7043d5112ca056a1e183e0cb"
     },
     "compose-preview/references/capture-modes.md": {
       "mode": "100644",
@@ -116,7 +116,7 @@
     },
     "compose-preview/references/cli.md": {
       "mode": "100644",
-      "sha256": "d98a30b47b3acaf4614295bb44f8bd0a22e37bd82c7bc8e0f3fe2b92628bf79a"
+      "sha256": "1d12e29d117e2e199adf1d3df33ab2d09dade2eae6ed69cebdd2aea2371c9f4d"
     },
     "compose-preview/references/cmp-shared.md": {
       "mode": "100644",
@@ -132,7 +132,7 @@
     },
     "compose-preview/references/mcp.md": {
       "mode": "100644",
-      "sha256": "429bc7e3771330de8d52038dee00ba5e1c880b26e842483c9e6bd371cf0e95cc"
+      "sha256": "8ea96624a6eb9ac9fbd6b65b54cc6b18089884b8e3c752c52f7becbcf25c87c7"
     },
     "compose-preview/references/override-knobs.md": {
       "mode": "100644",
@@ -156,7 +156,7 @@
     },
     "compose-preview/references/setup.md": {
       "mode": "100644",
-      "sha256": "f7f1009bce033bfd2855b6c40417dcc584144461a72064820f516efe7d568b5d"
+      "sha256": "224ad0b0f5e4edd70294ad396a1e0f65dcc1c27a124bd41cdef3f86d11c662bb"
     },
     "compose-preview/references/state-hoisting.md": {
       "mode": "100644",
@@ -172,7 +172,7 @@
     },
     "compose-preview/references/wear-ui.md": {
       "mode": "100644",
-      "sha256": "83842445e58cf37dfad2accfe415f86dae4bd49bd01dc47b0a5663ce7a10db6d"
+      "sha256": "d3125abf989a664d7190775cf7285d65e9df6bc73e760b39ce7138de689bd8ad"
     },
     "compose-preview/scripts/compose-preview": {
       "mode": "100755",
@@ -223,7 +223,7 @@
       "sha256": "9f2a8f7cbeaeffd327fc2e29178b821fa5d5a7b82787824e59deb107df6750fb"
     }
   },
-  "ref": "main",
+  "ref": "HEAD",
   "repository": "https://github.com/yschimke/skills",
   "skills": [
     "android-simulator",

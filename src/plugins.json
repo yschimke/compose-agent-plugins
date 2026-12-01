@@ -6,7 +6,7 @@
   "plugins": [
     {
       "name": "compose-preview",
-      "version": "0.17.0",
+      "version": "0.18.0",
       "description": "Render and review your Compose previews locally, and browse the hosted Material 3 and Wear catalogs and UI Builder.",
       "keywords": [
         "compose",
@@ -129,7 +129,7 @@
     },
     {
       "name": "compose-catalogs",
-      "version": "0.17.0",
+      "version": "0.18.0",
       "description": "Discover Compose components, inspect properties, and render catalog variants, with no local toolchain.",
       "keywords": [
         "compose",
@@ -202,7 +202,7 @@
     },
     {
       "name": "compose-render",
-      "version": "0.17.0",
+      "version": "0.18.0",
       "description": "Render and inspect your project's Compose @Previews locally, and review them against design guidelines and accessibility.",
       "keywords": [
         "compose",
@@ -283,7 +283,7 @@
     },
     {
       "name": "android-simulator",
-      "version": "0.17.0",
+      "version": "0.18.0",
       "description": "Run a whole Android, Wear OS, car or XR app in Robolectric's simulator, with no emulator or device, and drive it from your agent.",
       "keywords": [
         "android",
@@ -330,7 +330,7 @@
     },
     {
       "name": "compose-ui-builder",
-      "version": "0.17.0",
+      "version": "0.18.0",
       "description": "Design Compose screens and Wear widgets in the UI Builder from the hosted Material 3 and Wear catalogs, with no local toolchain.",
       "keywords": [
         "compose",
@@ -396,7 +396,7 @@
     },
     {
       "name": "compose-review",
-      "version": "0.17.0",
+      "version": "0.18.0",
       "description": "Review Compose UI pull requests by rendering base and head, and set up CI that posts before/after previews.",
       "keywords": [
         "compose",
@@ -427,7 +427,7 @@
     },
     {
       "name": "pr-watch",
-      "version": "0.17.0",
+      "version": "0.18.0",
       "description": "Tell the agent about new review comments, CI failures and merge conflicts on its pull requests whenever it stops.",
       "keywords": [
         "github",
@@ -492,7 +492,7 @@
   },
   "gemini": {
     "name": "compose-preview",
-    "version": "0.17.0",
+    "version": "0.18.0",
     "description": "Render Compose @Preview functions locally and browse hosted Material 3 and Wear component catalogs.",
     "plugins": [
       "compose-preview"

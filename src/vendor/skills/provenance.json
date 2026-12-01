@@ -1,6 +1,6 @@
 {
   "$comment": "Written by scripts/update-skills.py. Do not edit the vendored skills; scripts/check_generated.py checks them against this file.",
-  "commit": "fd0e1496a31b410f66751ec5e851d4e45a0c4f63",
+  "commit": "f32621faf3ab057e8dcfdcf8c1b590e62236aadb",
   "files": {
     "android-simulator/SKILL.md": {
       "mode": "100644",
@@ -24,7 +24,7 @@
     },
     "android-simulator/references/simulator.md": {
       "mode": "100644",
-      "sha256": "aa81d0467c985795a74e558a44383cf75abe2429b10aa3016d42191e0e98960a"
+      "sha256": "08d987e20c6bedb65916823ae030cbce4c21ab904609ec3ef054e6d8fda15dfb"
     },
     "compose-catalog/SKILL.md": {
       "mode": "100644",
@@ -223,7 +223,7 @@
       "sha256": "9f2a8f7cbeaeffd327fc2e29178b821fa5d5a7b82787824e59deb107df6750fb"
     }
   },
-  "ref": "HEAD",
+  "ref": "main",
   "repository": "https://github.com/yschimke/skills",
   "skills": [
     "android-simulator",

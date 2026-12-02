@@ -1,6 +1,6 @@
 {
   "$comment": "Written by scripts/update-skills.py. Do not edit the vendored skills; scripts/check_generated.py checks them against this file.",
-  "commit": "f32621faf3ab057e8dcfdcf8c1b590e62236aadb",
+  "commit": "640b3c14d9f6e384a6b0e9d2205d93222371af46",
   "files": {
     "android-simulator/SKILL.md": {
       "mode": "100644",

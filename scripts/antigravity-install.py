@@ -1,23 +1,30 @@
 #!/usr/bin/env python3
-"""Install or update the Compose plugin in Antigravity from GitHub (#39).
+"""Install or update the Compose plugins in Antigravity from GitHub (#39).
 
 Run from anywhere; no checkout needed:
-  python3 scripts/antigravity-install.py              # compose-preview
+  python3 scripts/antigravity-install.py --plugin compose-render --plugin android-simulator
+  python3 scripts/antigravity-install.py              # the combined compose-preview plugin
   python3 scripts/antigravity-install.py --catalogs   # compose-catalogs instead (no Java)
   python3 scripts/antigravity-install.py --dry-run    # print the agy commands only
+
+--plugin installs one per-tool plugin and may be repeated: compose-render (the
+compose-render CLI's renderer, sidecar and viewer card), android-simulator (the
+android-simulator CLI's running-app tools) and compose-ui-builder (the hosted UI
+Builder and component catalogs). They replace the combined pair, which carry the
+same MCP servers; per-tool plugins not named are left as they are.
 
 compose-preview carries the local and hosted MCP servers and the compose-preview
 and compose-ui-builder skills. compose-catalogs carries only the hosted server and
 compose-ui-builder, for a machine without Java; it replaces compose-preview, and the
-default replaces it, so the two never coexist. The old skill bundles
-(yschimke-skills, compose-skills) are removed too. The optional compose-review
-plugin is left as it is.
+default replaces it, so the two never coexist. Either replaces the per-tool
+plugins. The old skill bundles (yschimke-skills, compose-skills) are removed too.
+The optional compose-review plugin is left as it is.
 
 Antigravity copies a plugin at install time, an install over an existing one
 kept its old record, and the bare repository URL adds a second, MCP-only
 compose-preview. So each plugin is uninstalled until `agy plugin list` no
 longer shows it, then installed from its /tree/main/plugins/<name> URL. Then
-stale `compose-preview mcp serve` processes are stopped; restart Antigravity after.
+stale `compose-render`/`compose-preview mcp serve` processes are stopped; restart Antigravity after.
 """
 
 import json
@@ -26,12 +33,15 @@ import subprocess
 import sys
 
 PLUGINS = "https://github.com/yschimke/compose-agent-plugins/tree/main/plugins"
-# The two alternatives; each replaces the other.
+# The two combined alternatives; each replaces the other.
 TARGETS = ("compose-preview", "compose-catalogs")
+# The per-tool plugins; any of them replaces the combined pair, and the pair replaces them.
+TARGETED = ("compose-render", "android-simulator", "compose-ui-builder")
 # Old installs whose skills the plugins now carry.
 REPLACED = ("yschimke-skills", "compose-skills")
 MAX_UNINSTALLS = 5
-OPTIONS = {"--catalogs", "--dry-run"}
+USAGE = ("usage: antigravity-install.py [--plugin compose-render|android-simulator|compose-ui-builder]... "
+         "[--catalogs] [--dry-run]")
 DRY_RUN = "--dry-run" in sys.argv
 
 
@@ -80,32 +90,69 @@ def remove(name: str) -> None:
     sys.exit(f"{name} is still listed after {MAX_UNINSTALLS} uninstalls; remove it by hand")
 
 
+def parse(args: list[str]) -> list[str]:
+    """The plugins to install, in order. A mistyped --dry-run must not fall through to a real
+    reinstall, so anything unrecognised is an error."""
+    plugins: list[str] = []
+    catalogs = False
+    rest = iter(args)
+    for arg in rest:
+        if arg == "--dry-run":
+            continue
+        if arg == "--catalogs":
+            catalogs = True
+        elif arg == "--plugin" or arg.startswith("--plugin="):
+            name = arg.partition("=")[2] if "=" in arg else next(rest, "")
+            if name not in TARGETED:
+                sys.exit(f"unknown plugin {name or '(none)'}; {USAGE}")
+            if name not in plugins:
+                plugins.append(name)
+        else:
+            sys.exit(f"unknown option {arg}; {USAGE}")
+    if catalogs and plugins:
+        sys.exit(f"--catalogs and --plugin are alternatives; {USAGE}")
+    if plugins:
+        return plugins
+    return ["compose-catalogs" if catalogs else "compose-preview"]
+
+
+ASK = {
+    "compose-preview": "render <one of your previews>",
+    "compose-render": "render <one of your previews>",
+    "android-simulator": "launch my app in the simulator and take a screenshot",
+    "compose-catalogs": "show the available Compose component catalogs",
+    "compose-ui-builder": "show the available Compose component catalogs",
+}
+
+
 def main() -> None:
-    # A mistyped --dry-run must not fall through to a real reinstall.
-    unknown = [arg for arg in sys.argv[1:] if arg not in OPTIONS]
-    if unknown:
-        sys.exit(f"unknown option {unknown[0]}; usage: antigravity-install.py [--catalogs] [--dry-run]")
+    wanted = parse(sys.argv[1:])
     if not shutil.which("agy"):
         sys.exit("agy is not on PATH")
-    wanted = "compose-catalogs" if "--catalogs" in sys.argv else "compose-preview"
-    for name in (*REPLACED, *TARGETS):
+    # The combined pair replace everything; a per-tool plugin replaces only the combined pair,
+    # and is itself reinstalled so the copy Antigravity keeps is current.
+    replaced = (*TARGETS, *TARGETED) if wanted[0] in TARGETS else (*TARGETS, *wanted)
+    for name in (*REPLACED, *replaced):
         remove(name)
-    agy("install", f"{PLUGINS}/{wanted}")
-    agy("enable", wanted)
+    for name in wanted:
+        agy("install", f"{PLUGINS}/{name}")
+        agy("enable", name)
     if not DRY_RUN and shutil.which("pkill"):
-        subprocess.run(["pkill", "-f", "compose-preview.*mcp serve"], check=False)
+        subprocess.run(["pkill", "-f", "compose-(preview|render).*mcp serve"], check=False)
     if DRY_RUN:
         return
     final = imports()
-    entries = [e for e in final if e.get("name") == wanted]
-    problems = [] if len(entries) == 1 and entries[0].get("source") == "antigravity" else [f"{wanted}: {entries}"]
-    problems += [f"{name}: {e}" for e in final for name in (*REPLACED, *TARGETS)
-                 if e.get("name") == name and name != wanted]
+    problems = []
+    for name in wanted:
+        entries = [e for e in final if e.get("name") == name]
+        if not (len(entries) == 1 and entries[0].get("source") == "antigravity"):
+            problems.append(f"{name}: {entries}")
+    problems += [f"{name}: {e}" for e in final for name in (*REPLACED, *replaced)
+                 if e.get("name") == name and name not in wanted]
     if problems:
         sys.exit("unexpected `agy plugin list` entries:\n  " + "\n  ".join(problems))
-    ask = ("render <one of your previews>" if wanted == "compose-preview"
-           else "show the available Compose component catalogs")
-    print(f"\nInstalled {wanted}. Restart Antigravity, then in a new session ask: {ask}.")
+    asks = "; or ".join(dict.fromkeys(ASK[name] for name in wanted))
+    print(f"\nInstalled {', '.join(wanted)}. Restart Antigravity, then in a new session ask: {asks}.")
 
 
 if __name__ == "__main__":

@@ -17,6 +17,7 @@ permission:
     "gh issue view*": allow
     "gh issue comment*": allow
 tools:
+  "android-simulator_*": false
   "compose-preview-catalog_*": false
   "compose-preview-mcp_*": false
   "compose-preview-mcp_status": true

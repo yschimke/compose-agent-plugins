@@ -56,18 +56,25 @@ ask: **"render the `ListScreenPreview`"** (one of your own preview names).
 ### Antigravity
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/yschimke/compose-agent-plugins/main/scripts/antigravity-install.py | python3 -
+curl -fsSL https://raw.githubusercontent.com/yschimke/compose-agent-plugins/main/scripts/antigravity-install.py | python3 - --plugin compose-render --plugin android-simulator
 ```
 
-The script installs `compose-preview`; with `--catalogs` it installs `compose-catalogs` instead,
-for a machine without Java. Either way it uninstalls the other one and the retired
-`compose-skills` and `yschimke-skills` bundles, so the two never coexist. It also updates an
+`--plugin` installs a per-tool plugin and may be repeated: `compose-render` (rendering, with the
+Auxiliary Pane gallery sidecar, the viewer card and its rules), `android-simulator` (the running
+app) and `compose-ui-builder` (the hosted UI Builder and catalogs). They replace the combined
+plugins, which carry the same MCP servers, and leave the other per-tool plugins as they are.
+Without `--plugin` the script installs the combined `compose-preview`; with `--catalogs` it
+installs `compose-catalogs` instead, for a machine without Java. Either of those uninstalls the
+other one and the per-tool plugins, so they never coexist. The retired `compose-skills` and
+`yschimke-skills` bundles are always removed. It also updates an
 existing install, uninstalling first (including a stale MCP-only `compose-preview`), and stops
-old `compose-render mcp serve` processes. `--dry-run` prints the commands only. By hand:
+old `compose-render` and `compose-preview mcp serve` processes. `--dry-run` prints the commands only. By hand:
 
 ```sh
-agy plugin install https://github.com/yschimke/compose-agent-plugins/tree/main/plugins/compose-preview
-agy plugin enable compose-preview
+agy plugin install https://github.com/yschimke/compose-agent-plugins/tree/main/plugins/compose-render
+agy plugin enable compose-render
+agy plugin install https://github.com/yschimke/compose-agent-plugins/tree/main/plugins/android-simulator
+agy plugin enable android-simulator
 agy plugin install https://github.com/yschimke/compose-agent-plugins/tree/main/plugins/compose-review   # optional
 ```
 
@@ -146,7 +153,7 @@ OpenCode has no plugin marketplace. From the Compose project root:
 
 ```sh
 npx skills add yschimke/skills --global --yes --skill compose-preview --skill compose-ui-builder --skill compose-catalog --skill compose-design-review --skill android-simulator
-curl -fsSL https://raw.githubusercontent.com/yschimke/compose-agent-plugins/main/scripts/opencode-install.py | python3 -
+curl -fsSL https://raw.githubusercontent.com/yschimke/compose-agent-plugins/main/scripts/opencode-install.py | python3 - --plugin compose-render --plugin android-simulator
 compose-render mcp install --opencode
 ```
 

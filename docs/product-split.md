@@ -416,10 +416,11 @@ learns the old commands under the new name.
    deprecation notice waits until the targeted plugins and upgrades from it have been tried. compose-preview-mcp keeps the simulator tools until the window ends, because the
    combined plugin still reaches the simulator through them. Still to do: the skills switch their
    CLI commands to `compose-render` and the `compose-preview` skill becomes a stub, `install.sh`
-   stops installing it by default, and the `compose-ui-builder` launcher ships. The Cursor
-   installer takes `--plugin` for the targeted plugins. Antigravity stays on `compose-preview`,
-   whose sidecar and viewer card the targeted plugins don't carry, and OpenCode's bundle already
-   serves the simulator tools through `compose-preview mcp serve`.
+   stops installing it by default, and the `compose-ui-builder` launcher ships. The Cursor,
+   Antigravity and OpenCode installers take `--plugin` for the targeted plugins; `compose-render`
+   carries the Antigravity sidecar, viewer card and rules, and `android-simulator` its own rules.
+   The targeted plugins launch `compose-render`, falling back to `compose-preview` on a CLI older
+   than 2.105.0.
 
 `compose-catalog` and `catalog_search` need nothing from the other steps and can ship first, in
 compose-preview-server, with `compose-preview auth` forwarding to `compose-catalog auth`.

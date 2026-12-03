@@ -20,13 +20,23 @@ PNG_RULE = "*/compose-preview-mcp-*"
 
 
 class MergeConfigTest(unittest.TestCase):
-    def test_empty_config_gets_both_servers_and_png_rule(self) -> None:
+    def test_empty_config_gets_every_server_and_png_rule(self) -> None:
         config: dict = {}
         changes = installer.merge_config(config, BUNDLE)
-        self.assertEqual(set(config["mcp"]["servers"]), {"compose-preview-mcp", "compose-preview-catalog"})
+        self.assertEqual(set(config["mcp"]["servers"]),
+                         {"compose-preview-mcp", "compose-preview-catalog", "android-simulator"})
+        self.assertEqual(config["mcp"]["servers"]["compose-preview-mcp"]["command"][0], "compose-render")
         self.assertEqual(config["permission"]["external_directory"], {PNG_RULE: "allow"})
-        self.assertEqual(len(changes), 3)
+        self.assertEqual(len(changes), 4)
         self.assertEqual(installer.merge_config(config, BUNDLE), [], "a second merge changes nothing")
+
+    def test_plugin_selection_adds_only_those_servers(self) -> None:
+        config: dict = {}
+        wanted = [installer.PLUGIN_SERVERS[name] for name in ("compose-render", "android-simulator")]
+        installer.merge_config(config, BUNDLE, wanted)
+        self.assertEqual(set(config["mcp"]["servers"]), {"compose-preview-mcp", "android-simulator"})
+        self.assertEqual(set(installer.PLUGIN_SERVERS.values()), set(BUNDLE["mcp"]["servers"]),
+                         "every bundled server belongs to a per-tool plugin")
 
     def test_keeps_an_existing_v2_entry_and_other_keys(self) -> None:
         mine = {"type": "local", "command": ["compose-preview", "mcp", "serve", "--project=/app"]}
@@ -85,7 +95,7 @@ class InstallTest(unittest.TestCase):
             status, output = self.run_install(config_dir)
             self.assertEqual(status, 0)
             self.assertNotIn("write", output)
-            self.assertIn("already has both servers", output)
+            self.assertIn("already has the MCP servers", output)
 
     def test_dry_run_writes_nothing(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

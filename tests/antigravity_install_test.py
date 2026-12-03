@@ -53,7 +53,7 @@ def run(tmp: Path, *args: str, before: list = BEFORE) -> tuple[subprocess.Comple
     log.unlink(missing_ok=True)
     env = dict(os.environ, AGY_STATE=str(state), PATH=f"{tmp}{os.pathsep}{os.environ['PATH']}")
     result = subprocess.run([sys.executable, str(SCRIPT), *args], capture_output=True, text=True, env=env)
-    calls = [line for line in log.read_text().splitlines() if line != "list"]
+    calls = [line for line in (log.read_text() if log.exists() else "").splitlines() if line != "list"]
     return result, json.loads(state.read_text()), calls
 
 
@@ -102,6 +102,34 @@ def main() -> None:
         assert result.returncode == 0, result.stdout + result.stderr
         assert sorted(e["name"] for e in after) == ["compose-preview", "compose-review"], after
         assert "uninstall compose-skills" in calls and "uninstall compose-review" not in calls, calls
+
+        # --plugin installs the per-tool plugins and removes the combined pair.
+        result, after, calls = run(tmp, "--plugin", "compose-render", "--plugin=android-simulator")
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert sorted(e["name"] for e in after) == ["android-simulator", "compose-render"], after
+        assert calls.count("uninstall compose-preview") == 2, calls
+        assert "uninstall compose-catalogs" in calls, calls
+        assert [c for c in calls if c.startswith("install ")] == [
+            prefix + "compose-render", prefix + "android-simulator"], calls
+        assert "enable compose-render" in calls and calls[-1] == "enable android-simulator", calls
+
+        # A per-tool plugin leaves the other per-tool plugins; the combined plugin replaces them.
+        tools = [{"name": n, "source": "antigravity", "importedAt": "then"}
+                 for n in ("compose-render", "android-simulator", "compose-ui-builder")]
+        result, after, calls = run(tmp, "--plugin", "compose-render", before=tools)
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert sorted(e["name"] for e in after) == [
+            "android-simulator", "compose-render", "compose-ui-builder"], after
+        assert [c for c in calls if c.startswith("uninstall ")] == ["uninstall compose-render"], calls
+        result, after, calls = run(tmp, before=tools)
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert [e["name"] for e in after] == ["compose-preview"], after
+
+        # Unknown plugins, a missing name and mixing --catalogs with --plugin fail before agy runs.
+        for args in (["--plugin", "compose-preview"], ["--plugin"], ["--catalogs", "--plugin", "compose-render"],
+                     ["--dryrun"]):
+            result, after, calls = run(tmp, *args)
+            assert result.returncode != 0 and after == BEFORE and calls == [], (args, result.stderr)
 
         # A clean machine: `agy plugin list` says "No imported plugins." instead of JSON.
         result, after, calls = run(tmp, "--catalogs", before=[])

@@ -230,7 +230,7 @@
           "name": "compose-preview-mcp",
           "antigravityName": "cli",
           "kind": "stdio",
-          "command": "compose-preview",
+          "command": "compose-render",
           "args": [
             "mcp",
             "serve"
@@ -246,6 +246,7 @@
         "compose-preview",
         "compose-design-review",
         "harness-notes",
+        "antigravity-viewer-card",
         "compose-render-setup"
       ],
       "onboardingSkill": "compose-render-setup",
@@ -253,6 +254,10 @@
         "design-reviewer"
       ],
       "assets": [
+        "compose-preview-viewer.html",
+        "compose-preview-card.py",
+        "compose-preview-viewer-fallback.md",
+        "compose-preview-viewer.provenance.json",
         "compose-preview-logo.png"
       ],
       "hooks": [
@@ -279,7 +284,11 @@
         "compose-design-review",
         "harness-notes",
         "compose-render-setup"
-      ]
+      ],
+      "sidecars": [
+        "compose-preview"
+      ],
+      "rules": "compose-render"
     },
     {
       "name": "android-simulator",
@@ -326,7 +335,8 @@
         "android-simulator",
         "android-simulator-setup"
       ],
-      "onboardingSkill": "android-simulator-setup"
+      "onboardingSkill": "android-simulator-setup",
+      "rules": "android-simulator"
     },
     {
       "name": "compose-ui-builder",
@@ -487,7 +497,9 @@
       "compose-preview"
     ],
     "mcpFrom": [
-      "compose-preview"
+      "compose-render",
+      "android-simulator",
+      "compose-ui-builder"
     ]
   },
   "gemini": {

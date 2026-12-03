@@ -11,9 +11,9 @@ Start at <https://preview.coo.ee/start/>. This folder is generated from
 install steps for each harness are in its
 [host setup](https://github.com/yschimke/compose-agent-plugins/blob/main/docs/host-setup.md#install-per-host).
 
-In Antigravity, install `compose-preview` with `antigravity-install.py`
-instead: its Auxiliary Pane gallery and viewer card come with that plugin, and
-this one carries no Antigravity rules.
+In Antigravity, install it with
+`antigravity-install.py --plugin compose-render`: it carries the Auxiliary Pane
+gallery sidecar, the viewer card and the Antigravity rules.
 
 ## Requirements
 

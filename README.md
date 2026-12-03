@@ -31,15 +31,18 @@ codex plugin marketplace add yschimke/compose-agent-plugins
 
 then enable the plugins you want from `/plugins`.
 
-Cursor takes the same per-tool plugins from its installer. Antigravity and OpenCode install the
-combined `compose-preview` plugin, which also stays supported on the hosts above. See
+Cursor, Antigravity and OpenCode take the same per-tool plugins from their installers' `--plugin`
+option (any of `compose-render`, `android-simulator`, `compose-ui-builder`). Without it they install
+the combined `compose-preview` plugin, which also stays supported on the hosts above. See
 [Plugins](#plugins).
 
 Antigravity:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/yschimke/compose-agent-plugins/main/scripts/antigravity-install.py | python3 -
+curl -fsSL https://raw.githubusercontent.com/yschimke/compose-agent-plugins/main/scripts/antigravity-install.py | python3 - --plugin compose-render --plugin android-simulator
 ```
+
+then restart Antigravity.
 
 Cursor:
 
@@ -54,7 +57,7 @@ OpenCode:
 
 ```sh
 npx skills add yschimke/skills --global --yes --skill compose-preview --skill compose-ui-builder --skill compose-catalog --skill compose-design-review --skill android-simulator
-curl -fsSL https://raw.githubusercontent.com/yschimke/compose-agent-plugins/main/scripts/opencode-install.py | python3 -
+curl -fsSL https://raw.githubusercontent.com/yschimke/compose-agent-plugins/main/scripts/opencode-install.py | python3 - --plugin compose-render --plugin android-simulator
 compose-render mcp install --opencode
 ```
 
@@ -167,13 +170,14 @@ npx markdownlint-cli2 "**/*.md"
 
 Other scripts:
 
-- `python3 scripts/antigravity-install.py [--catalogs] [--dry-run]`: install or
-  update `compose-preview` (or `compose-catalogs` instead) in Antigravity from
-  GitHub, clearing stale and retired entries first.
+- `python3 scripts/antigravity-install.py [--catalogs | --plugin NAME…] [--dry-run]`: install
+  or update `compose-preview` (or `compose-catalogs`, or one or more of the per-tool plugins) in
+  Antigravity from GitHub, clearing stale and retired entries first.
 - `python3 scripts/antigravity-check.py`: plugin copies, MCP-only `gemini-cli` imports, card helper, CLI
   `preview=`/`project=` support, duplicate global MCP entries, stale servers.
-- `python3 scripts/opencode-install.py [--dry-run] [--config-dir DIR]`: install
-  or update the OpenCode bundle and add the MCP servers to `opencode.json`.
+- `python3 scripts/opencode-install.py [--plugin NAME…] [--dry-run] [--config-dir DIR]`: install
+  or update the OpenCode bundle and add the MCP servers (only the named tools', with `--plugin`) to
+  `opencode.json`.
 - `python3 scripts/opencode-check.py [--run --project …]`: skills, bundle, MCP config,
   `opencode mcp list`, and optionally one timed model turn.
 - `python3 scripts/cursor-install.py [--catalogs | --plugin NAME…] [--review] [--dry-run]`:

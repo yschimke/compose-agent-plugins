@@ -29,6 +29,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import sys
 import urllib.request
 from pathlib import Path
@@ -58,7 +59,17 @@ def read_bundle(ref: str) -> dict[str, bytes]:
     return {name: fetch(name) for name in json.loads(fetch(LEDGER))}
 
 
-def merge_config(config: dict, bundle: dict, servers_wanted: list[str] | None = None) -> list[str]:
+def cli_command(command: list, which=shutil.which) -> list:
+    """`command` with its compose-render launcher swapped for compose-preview when only that one is
+    on PATH: a CLI older than 2.105.0 ships only the compose-preview name, and OpenCode starts the
+    command directly, with no launcher fallback in between."""
+    if command and command[0] == "compose-render" and not which("compose-render") and which("compose-preview"):
+        return ["compose-preview", *command[1:]]
+    return command
+
+
+def merge_config(config: dict, bundle: dict, servers_wanted: list[str] | None = None,
+                 which=shutil.which) -> list[str]:
     """Add the bundle's MCP servers (only `servers_wanted`, when given) and PNG permission to
     `config` in place; return what changed.
 
@@ -80,6 +91,8 @@ def merge_config(config: dict, bundle: dict, servers_wanted: list[str] | None = 
     existing = set(servers) | set(mcp)
     for name, server in bundle["mcp"]["servers"].items():
         if name not in existing and (servers_wanted is None or name in servers_wanted):
+            if isinstance(server.get("command"), list):
+                server = {**server, "command": cli_command(server["command"], which)}
             servers[name] = {k: v for k, v in server.items() if k != "codemode"} if v1 else server
             changes.append(f"added MCP server {name}")
     # A scalar permission ("ask", "deny") becomes a pattern map that keeps it as the `*` default and

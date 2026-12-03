@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Install or update the Compose Preview pieces for OpenCode (#8, #42).
+"""Install or update the Compose tools' pieces for OpenCode (#8, #42).
 
 Run from anywhere; no checkout needed:
-  curl -fsSL https://raw.githubusercontent.com/yschimke/compose-agent-plugins/main/scripts/opencode-install.py | python3 -
+  curl -fsSL https://raw.githubusercontent.com/yschimke/compose-agent-plugins/main/scripts/opencode-install.py \
+    | python3 - --plugin compose-render --plugin android-simulator
   python3 scripts/opencode-install.py --dry-run     # print what would change
   python3 scripts/opencode-install.py --config-dir DIR
 
@@ -13,8 +14,11 @@ directory (default $XDG_CONFIG_HOME/opencode, else ~/.config/opencode):
   skills/harness-notes/SKILL.md     the cross-harness agent rules
   plugins/compose-preview.js        the post-edit render reminder
 
-Then it adds the two MCP servers and the rendered-PNG read permission to opencode.json, keeping
-every existing key and entry. A JSONC file, or one with comments, is never rewritten: the
+Then it adds the MCP servers and the rendered-PNG read permission to opencode.json, keeping every
+existing key and entry. --plugin (repeatable) picks which tools' servers are added, as the per-tool
+plugins elsewhere do: compose-render (compose-preview-mcp, the compose-render CLI's renderer),
+android-simulator (the android-simulator CLI's running-app tools) and compose-ui-builder
+(compose-preview-catalog, the hosted UI Builder). Without it, all three are added. A JSONC file, or one with comments, is never rewritten: the
 snippet to merge by hand is printed instead. The canonical skills come from yschimke/skills:
   npx skills add yschimke/skills --global --yes --skill compose-preview --skill compose-ui-builder \
     --skill compose-catalog --skill compose-design-review --skill android-simulator
@@ -32,6 +36,12 @@ from pathlib import Path
 RAW = "https://raw.githubusercontent.com/yschimke/compose-agent-plugins/{ref}/opencode/{path}"
 LEDGER = ".generated-opencode.json"
 CONFIG = "opencode.json"
+# The MCP server each per-tool plugin carries, by the plugin's name.
+PLUGIN_SERVERS = {
+    "compose-render": "compose-preview-mcp",
+    "android-simulator": "android-simulator",
+    "compose-ui-builder": "compose-preview-catalog",
+}
 LOCAL_BUNDLE = Path(__file__).resolve().parent.parent / "opencode" if "__file__" in globals() else None
 
 
@@ -48,8 +58,9 @@ def read_bundle(ref: str) -> dict[str, bytes]:
     return {name: fetch(name) for name in json.loads(fetch(LEDGER))}
 
 
-def merge_config(config: dict, bundle: dict) -> list[str]:
-    """Add the bundle's MCP servers and PNG permission to `config` in place; return what changed.
+def merge_config(config: dict, bundle: dict, servers_wanted: list[str] | None = None) -> list[str]:
+    """Add the bundle's MCP servers (only `servers_wanted`, when given) and PNG permission to
+    `config` in place; return what changed.
 
     An existing server entry is kept as it is, under either the v2 `mcp.servers.<name>` or the v1
     `mcp.<name>` shape: `compose-preview mcp install --opencode` writes one with the project path.
@@ -68,7 +79,7 @@ def merge_config(config: dict, bundle: dict) -> list[str]:
         raise ValueError("`mcp.servers` is not an object")
     existing = set(servers) | set(mcp)
     for name, server in bundle["mcp"]["servers"].items():
-        if name not in existing:
+        if name not in existing and (servers_wanted is None or name in servers_wanted):
             servers[name] = {k: v for k, v in server.items() if k != "codemode"} if v1 else server
             changes.append(f"added MCP server {name}")
     # A scalar permission ("ask", "deny") becomes a pattern map that keeps it as the `*` default and
@@ -102,7 +113,8 @@ def config_status(config_dir: Path) -> tuple[Path, dict | None]:
     return config_dir / CONFIG, {}
 
 
-def install(config_dir: Path, bundle_files: dict[str, bytes], dry_run: bool) -> int:
+def install(config_dir: Path, bundle_files: dict[str, bytes], dry_run: bool,
+            servers_wanted: list[str] | None = None) -> int:
     prefix = "would " if dry_run else ""
     for name, content in sorted(bundle_files.items()):
         if name == CONFIG:
@@ -118,18 +130,21 @@ def install(config_dir: Path, bundle_files: dict[str, bytes], dry_run: bool) -> 
     path, config = config_status(config_dir)
     if config is None:
         snippet = {key: bundle[key] for key in ("mcp", "permission")}
+        if servers_wanted is not None:
+            snippet["mcp"] = {"servers": {name: server for name, server in bundle["mcp"]["servers"].items()
+                                          if name in servers_wanted}}
         print(f"FIX  {path} is JSONC or has comments, so it is not rewritten. Merge any of this")
         print("     that it lacks by hand (keep an existing compose-preview-mcp entry):")
         print("\n".join("     " + line for line in json.dumps(snippet, indent=2).splitlines()))
         return 1
-    changes = merge_config(config, bundle)
+    changes = merge_config(config, bundle, servers_wanted)
     if changes and not dry_run:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
     for change in changes:
         print(f"{prefix}{change} in {path}")
     if not changes:
-        print(f"ok   {path} already has both servers and the PNG permission")
+        print(f"ok   {path} already has the MCP servers and the PNG permission")
     return 0
 
 
@@ -139,8 +154,11 @@ def main() -> int:
     parser.add_argument("--config-dir", type=Path, default=default_dir)
     parser.add_argument("--ref", default="main", help="git ref to download when not in a checkout")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--plugin", action="append", choices=sorted(PLUGIN_SERVERS),
+                        help="add only this tool's MCP server (repeatable; default: all)")
     options = parser.parse_args()
-    status = install(options.config_dir, read_bundle(options.ref), options.dry_run)
+    servers_wanted = [PLUGIN_SERVERS[name] for name in options.plugin] if options.plugin else None
+    status = install(options.config_dir, read_bundle(options.ref), options.dry_run, servers_wanted)
     print("Next: install the canonical skills if you haven't, then restart OpenCode:")
     print("  npx skills add yschimke/skills --global --yes --skill compose-preview "
           "--skill compose-ui-builder --skill compose-catalog --skill compose-design-review "

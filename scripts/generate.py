@@ -307,8 +307,11 @@ def agent_home(plugin: dict[str, object]) -> str:
 
 
 def for_plugin(text: str, plugin_name: str) -> str:
-    """A shared source's text as `plugin_name` ships it: its own `plugins/<name>/` paths."""
-    return text.replace(f"/plugins/{SOURCE_PLUGIN}/", f"/plugins/{plugin_name}/")
+    """A shared source's text as `plugin_name` ships it: its own `plugins/<name>/` paths and its own
+    `sidecar://<plugin>/` links (a link names the plugin that carries the sidecar)."""
+    return text.replace(f"/plugins/{SOURCE_PLUGIN}/", f"/plugins/{plugin_name}/").replace(
+        f"sidecar://{SOURCE_PLUGIN}/", f"sidecar://{plugin_name}/"
+    )
 
 
 def skill_file_bytes(skill: str, source: Path, plugin_name: str) -> bytes:

@@ -24,8 +24,8 @@ The same text everywhere; do not invent variants.
   `compose-ui-builder@…`, for the tool you want; they combine).
 - **Codex:** `codex plugin marketplace add yschimke/compose-agent-plugins`, then enable
   `compose-render`, `android-simulator` or `compose-ui-builder` from `/plugins`.
-- **Antigravity:** `curl -fsSL https://raw.githubusercontent.com/yschimke/compose-agent-plugins/main/scripts/antigravity-install.py | python3 -`
-  (the combined `compose-preview` plugin).
+- **Antigravity:** `curl -fsSL https://raw.githubusercontent.com/yschimke/compose-agent-plugins/main/scripts/antigravity-install.py | python3 - --plugin compose-render --plugin android-simulator`,
+  then restart Antigravity (the same per-tool plugins).
 - **Cursor:** `curl -fsSL https://raw.githubusercontent.com/yschimke/compose-agent-plugins/main/scripts/cursor-install.py | python3 - --plugin compose-render --plugin android-simulator`,
   then Developer: Reload Window (the same per-tool plugins).
 - **Anything else, or no plugin system:**

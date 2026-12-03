@@ -82,19 +82,26 @@ function findOnPath(name) {
   return null;
 }
 
+// `compose-render` is the CLI's name from 2.105.0; `compose-preview` is its deprecated alias and the
+// only launcher an older release ships, so it is the fallback.
+const CLI_NAMES = ['compose-render', 'compose-preview'];
+
 function findCliLauncher() {
   if (process.env.COMPOSE_PREVIEW_CLI && isExecutable(process.env.COMPOSE_PREVIEW_CLI)) {
     return process.env.COMPOSE_PREVIEW_CLI;
   }
-  const onPath = findOnPath('compose-preview');
-  if (onPath) return onPath;
-  const fallbacks = [
-    path.join(os.homedir(), '.local', 'bin', 'compose-preview'),
-    '/opt/homebrew/bin/compose-preview',
-    '/usr/local/bin/compose-preview',
-  ];
-  for (const candidate of fallbacks) {
-    if (isExecutable(candidate)) return candidate;
+  for (const name of CLI_NAMES) {
+    const onPath = findOnPath(name);
+    if (onPath) return onPath;
+  }
+  for (const name of CLI_NAMES) {
+    for (const candidate of [
+      path.join(os.homedir(), '.local', 'bin', name),
+      `/opt/homebrew/bin/${name}`,
+      `/usr/local/bin/${name}`,
+    ]) {
+      if (isExecutable(candidate)) return candidate;
+    }
   }
   return null;
 }
@@ -142,7 +149,7 @@ function stripMcpBinaryFlag(args) {
 function isComposePreviewMcpServe(argv) {
   const base = path.basename(argv[0] || '');
   return (
-    (base === 'compose-preview' || base === 'compose-preview.bat') &&
+    CLI_NAMES.some((name) => base === name || base === `${name}.bat`) &&
     argv[1] === 'mcp' &&
     argv[2] === 'serve'
   );
@@ -211,7 +218,12 @@ function resolveDirectMcpCommand(argv) {
 function resolveLaunchSpec() {
   const direct = resolveDirectMcpCommand(fallbackArgv);
   if (direct) return direct;
-  return { command: fallbackArgv[0], args: fallbackArgv.slice(1), env: { ...process.env }, direct: false };
+  let command = fallbackArgv[0];
+  // A plugin names `compose-render`; on a CLI older than 2.105.0 only `compose-preview` exists.
+  if (CLI_NAMES.includes(path.basename(command || '')) && !path.isAbsolute(command) && !findOnPath(command)) {
+    command = findCliLauncher() || command;
+  }
+  return { command, args: fallbackArgv.slice(1), env: { ...process.env }, direct: false };
 }
 
 function computeCacheKey(spec) {

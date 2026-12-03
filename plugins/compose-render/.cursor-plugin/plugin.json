@@ -27,7 +27,7 @@
         "mcp",
         "serve"
       ],
-      "command": "compose-preview"
+      "command": "compose-render"
     }
   },
   "name": "compose-render",

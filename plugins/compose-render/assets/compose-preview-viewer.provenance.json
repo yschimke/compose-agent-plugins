@@ -1,0 +1,13 @@
+{
+  "repository": "https://github.com/yschimke/compose-preview-mcp",
+  "release": "v4.29.0",
+  "releaseAsset": "https://github.com/yschimke/compose-preview-mcp/releases/download/v4.29.0/compose-preview-viewer.html",
+  "source": {
+    "repository": "https://github.com/yschimke/compose-preview-server",
+    "release": "v3.209.0",
+    "commit": "c8241b276e942457440ddae75f6e0f325bca6982",
+    "path": "mcp-app/compose-preview-viewer.html"
+  },
+  "mcpAppsProtocolVersion": "2026-01-26",
+  "sha256": "2ee4125fe52f8f7345d56bed7076969d03f236e2b9a819ddb568dc7fc0d6b7e3"
+}

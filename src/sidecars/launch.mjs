@@ -25,7 +25,7 @@ if (!port) {
 }
 
 const INSTALL_CMD =
-  'curl -fsSL https://raw.githubusercontent.com/yschimke/skills/main/scripts/install.sh | bash';
+  'curl -fsSL https://raw.githubusercontent.com/yschimke/compose-ai-tools/main/scripts/install.sh | bash -s -- --cli-only';
 const MAX_LOG_LINES = 60;
 
 function isExecutable(filePath) {
@@ -42,19 +42,23 @@ function findCli() {
   if (explicit && isExecutable(explicit)) {
     return explicit;
   }
+  // `compose-render` from 2.105.0; `compose-preview` is its deprecated alias and older releases' name.
+  const names = ['compose-render', 'compose-preview'];
   const pathDirs = (process.env.PATH || '').split(path.delimiter).filter(Boolean);
-  for (const dir of pathDirs) {
-    const candidate = path.join(dir, 'compose-preview');
-    if (isExecutable(candidate)) {
-      return candidate;
+  for (const name of names) {
+    for (const dir of pathDirs) {
+      const candidate = path.join(dir, name);
+      if (isExecutable(candidate)) {
+        return candidate;
+      }
     }
   }
   const home = os.homedir();
-  const fallbacks = [
-    path.join(home, '.local', 'bin', 'compose-preview'),
-    '/opt/homebrew/bin/compose-preview',
-    '/usr/local/bin/compose-preview',
-  ];
+  const fallbacks = names.flatMap((name) => [
+    path.join(home, '.local', 'bin', name),
+    `/opt/homebrew/bin/${name}`,
+    `/usr/local/bin/${name}`,
+  ]);
   for (const candidate of fallbacks) {
     if (isExecutable(candidate)) {
       return candidate;
@@ -570,7 +574,7 @@ function renderControlPage(viewMode = activeMode) {
     }
   } else if (status.state === 'missing-cli') {
     bodySection = `
-      <h2><code>compose-preview</code> CLI not found</h2>
+      <h2><code>compose-render</code> CLI not found</h2>
       <p>Install the Compose Preview CLI so Antigravity can render <code>@Preview</code> composables, open the UI Builder, and run the Robolectric simulator:</p>
       <pre>${escapeHtml(INSTALL_CMD)}</pre>
       <div class="actions">

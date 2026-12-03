@@ -2,6 +2,15 @@
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
     "servers": {
+      "android-simulator": {
+        "codemode": false,
+        "command": [
+          "android-simulator",
+          "mcp",
+          "serve"
+        ],
+        "type": "local"
+      },
       "compose-preview-catalog": {
         "codemode": false,
         "headers": {
@@ -13,7 +22,7 @@
       "compose-preview-mcp": {
         "codemode": false,
         "command": [
-          "compose-preview",
+          "compose-render",
           "mcp",
           "serve"
         ],

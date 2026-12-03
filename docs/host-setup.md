@@ -41,9 +41,12 @@ twice (see [skill install locations](#skill-install-locations)). The review skil
 
 ## Install per host
 
-Install one plugin per host: `compose-preview` on a coding agent, or `compose-catalogs` instead on
-a host with no shell or Java (Claude chat and Cowork, ChatGPT, a UI Builder user without a JDK);
-never both. Local rendering needs the CLI (see the
+On Claude Code and Codex, install the targeted plugin for each tool you want: `compose-render`
+(render your previews), `android-simulator` (run a whole app) and `compose-ui-builder` (design
+from the catalogs). They combine without duplicating anything. On Antigravity, Cursor and OpenCode,
+install the combined `compose-preview` plugin, which also stays supported on Claude Code and Codex;
+don't mix it with the targeted plugins. On a host with no shell or Java (Claude chat and Cowork,
+ChatGPT, a UI Builder user without a JDK), install `compose-catalogs` instead; never both. Local rendering needs the CLI (see the
 [setup guide](https://github.com/yschimke/skills/blob/main/skills/compose-preview/references/setup.md));
 the hosted server needs nothing local. Each Compose project is then prepared once: the
 plugin's `compose-preview-setup` skill does it, or see
@@ -81,11 +84,21 @@ agy plugin install https://github.com/yschimke/compose-agent-plugins/tree/main/p
 
 ```text
 /plugin marketplace add yschimke/compose-agent-plugins
-/plugin install compose-preview@compose-agent-plugins
+/plugin install compose-render@compose-agent-plugins       # render your previews
+/plugin install android-simulator@compose-agent-plugins    # run a whole app, no emulator
+/plugin install compose-ui-builder@compose-agent-plugins   # design from the catalogs
 ```
 
-Verify: restart, then `/mcp` lists `plugin:compose-preview:compose-preview-mcp` and
-`plugin:compose-preview:compose-preview-catalog`. Enabling `compose-preview` asks for an optional
+Install any of the three. `compose-render` needs the `compose-preview` CLI and Java 17;
+`android-simulator` needs the `android-simulator` CLI and Java 21; each plugin's setup skill
+offers to install its CLI when it is missing. Verify: restart, then `/mcp` lists the plugin's server
+(`plugin:compose-render:cli`, `plugin:android-simulator:simulator`,
+`plugin:compose-ui-builder:catalog`).
+
+The combined `compose-preview` plugin (`/plugin install compose-preview@compose-agent-plugins`)
+stays supported; uninstall it before installing the targeted ones. With it, `/mcp` lists
+`plugin:compose-preview:compose-preview-mcp` and `plugin:compose-preview:compose-preview-catalog`.
+Enabling `compose-preview` or `compose-ui-builder` asks for an optional
 Compose Preview token for the hosted server; Claude Code does not read `COMPOSE_PREVIEW_TOKEN`
 from the environment. `/plugin install compose-review@compose-agent-plugins` adds the optional
 review skills. If you installed the earlier split set, see
@@ -97,11 +110,13 @@ review skills. If you installed the earlier split set, see
 codex plugin marketplace add yschimke/compose-agent-plugins
 ```
 
-then enable `compose-preview` from `/plugins` (and optionally `compose-review`). Drop a separate
+then enable `compose-render`, `android-simulator` and/or `compose-ui-builder` from `/plugins` (or
+the combined `compose-preview`, not both), and optionally `compose-review`. Drop a separate
 `yschimke/skills` marketplace and the old `compose-skills` plugin if you added them before. In
 ChatGPT, use `compose-catalogs`, which also declares the registered Compose Preview app that
 hosts the preview and review surface; the full UI Builder stays in its own editor. Verify:
-`codex mcp list` shows `compose-preview-mcp` and `compose-preview-catalog`. Approve the plugin
+`codex mcp list` shows each enabled plugin's server (`compose-preview-mcp` and
+`compose-preview-catalog` for `compose-preview`). Approve the plugin
 hooks when Codex marks them untrusted.
 
 ### Cursor
@@ -140,12 +155,17 @@ What the installer copies, the hand-written config, authentication and the check
 
 ### Any other agent
 
-Gemini CLI, Copilot and hosts without a plugin system take the CLI and the two default skills from
-yschimke/skills:
+Gemini CLI, Copilot and hosts without a plugin system take the `compose-preview` CLI and the five
+default skills (including `android-simulator`) from yschimke/skills, and the `android-simulator`
+CLI from its own installer:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/yschimke/skills/main/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/yschimke/android-simulator/main/scripts/install.sh | bash
 ```
+
+Register the simulator's MCP server as a stdio server whose command is `android-simulator` and
+whose arguments are `mcp serve`.
 
 Then `compose-preview mcp install` registers the local server (see
 [below](#registering-the-local-mcp-server)). This repository's root `gemini-extension.json` gives

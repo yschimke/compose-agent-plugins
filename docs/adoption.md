@@ -20,20 +20,26 @@ else goes above the fold.
 The same text everywhere; do not invent variants.
 
 - **Claude Code:** `/plugin marketplace add yschimke/compose-agent-plugins`, then
-  `/plugin install compose-preview@compose-agent-plugins`.
+  `/plugin install compose-render@compose-agent-plugins` (or `android-simulator@…`,
+  `compose-ui-builder@…`, for the tool you want; they combine).
 - **Codex:** `codex plugin marketplace add yschimke/compose-agent-plugins`, then enable
-  `compose-preview` from `/plugins`.
-- **Antigravity:** `curl -fsSL https://raw.githubusercontent.com/yschimke/compose-agent-plugins/main/scripts/antigravity-install.py | python3 -`.
+  `compose-render`, `android-simulator` or `compose-ui-builder` from `/plugins`.
+- **Antigravity:** `curl -fsSL https://raw.githubusercontent.com/yschimke/compose-agent-plugins/main/scripts/antigravity-install.py | python3 -`
+  (the combined `compose-preview` plugin).
 - **Cursor:** `curl -fsSL https://raw.githubusercontent.com/yschimke/compose-agent-plugins/main/scripts/cursor-install.py | python3 -`,
-  then Developer: Reload Window.
+  then Developer: Reload Window (the combined `compose-preview` plugin; `--plugin <name>` for the
+  targeted ones).
 - **Anything else, or no plugin system:**
   `curl -fsSL https://raw.githubusercontent.com/yschimke/skills/main/scripts/install.sh | bash`
-  (the CLI and the two default skills).
+  (the `compose-preview` CLI and the five default skills). The `android-simulator` CLI is a
+  separate install:
+  `curl -fsSL https://raw.githubusercontent.com/yschimke/android-simulator/main/scripts/install.sh | bash`.
 - **No shell (Claude chat, Cowork, ChatGPT):** the `compose-catalogs` plugin, or the hosted MCP
   URL `https://preview.coo.ee/mcp`. Only the UI Builder door and [host setup](host-setup.md)
   mention it.
 
-`compose-preview` is the only thing a coding agent installs: the `compose-preview`,
+On a host without the targeted plugins, `compose-preview` is the only thing a coding agent
+installs: the `compose-preview`,
 `compose-catalog`, `compose-design-review`, `android-simulator` and `compose-ui-builder` skills
 (the middle three split out of `compose-preview`), the local `compose-preview-mcp` server and the hosted
 `compose-preview-catalog` server. Docs never tell a coding agent to install `compose-catalogs`

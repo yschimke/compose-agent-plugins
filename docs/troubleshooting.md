@@ -23,7 +23,7 @@ compose-preview init script was found; run `compose-preview mcp install` once".
 From the project's root folder:
 
 ```sh
-compose-preview mcp install
+compose-render mcp install
 ```
 
 If that fails with "SDK location not found", set `ANDROID_HOME`, or put
@@ -32,7 +32,7 @@ again.
 
 ## Two `compose-preview` servers in Claude Code
 
-`compose-preview mcp install` can also register a global `compose-preview-mcp`
+`compose-render mcp install` can also register a global `compose-preview-mcp`
 server beside the plugin's own. CLI 2.28.4 did this when `CLAUDE_CONFIG_DIR` was
 set, and it suggested installing the plugin although it was installed (#87). If
 `claude mcp list` shows both `compose-preview-mcp` and
@@ -44,10 +44,10 @@ claude mcp remove compose-preview-mcp --scope user
 
 ## Two `compose-preview` servers in Antigravity
 
-Older versions of `compose-preview mcp install` also wrote a global
+Older versions of `compose-render mcp install` also wrote a global
 `compose-preview-mcp` entry to `~/.gemini/antigravity/mcp_config.json` (or
 `~/.gemini/config/mcp_config.json`) that duplicates the plugin's server. This
-was fixed in yschimke/compose-ai-tools#5641, so run `compose-preview update`
+was fixed in yschimke/compose-ai-tools#5641, so run `compose-render update`
 first. An entry that an older CLI already wrote stays: delete any
 `compose-preview*` entry from `mcpServers` in that file and restart
 Antigravity.
@@ -116,7 +116,7 @@ does both.
 
 Needs the next compose-preview-server release after 3.78.0, which re-renders
 after the edit notification without a Gradle build (plugin side: #49). Update with
-`compose-preview update`. Don't run Gradle yourself, and don't ask the agent to;
+`compose-render update`. Don't run Gradle yourself, and don't ask the agent to;
 that only slows the loop. If renders still look out of date, clear the server
 cache and restart the harness:
 
@@ -130,12 +130,12 @@ This step is needed until yschimke/compose-ai-tools#5602 ships.
 
 A routine "render the `<PreviewName>`" should be one `render_preview` call and
 a short reply. If the agent registers projects, greps for the preview or reads
-skills first, the plugin or server is old. Run `compose-preview update`, update
+skills first, the plugin or server is old. Run `compose-render update`, update
 the plugin (reinstall in Antigravity), and start a new session.
 
 ## OpenCode config was not updated
 
-`compose-preview mcp install --opencode` never rewrites a `.jsonc` file or a
+`compose-render mcp install --opencode` never rewrites a `.jsonc` file or a
 file with comments. It prints the snippet and the file it belongs in instead;
 paste it in by hand. See [OpenCode](opencode.md#let-the-cli-write-the-local-server).
 `python3 scripts/opencode-check.py` prints the same snippet when it finds a
@@ -157,7 +157,7 @@ alone.
 
 ## `mcp install` times out
 
-The first `compose-preview mcp install` bootstraps the descriptor and resolves
+The first `compose-render mcp install` bootstraps the descriptor and resolves
 the project through Gradle, which can take several minutes on a cold machine.
 An agent shell with a 120 s limit cancels it (`Interrupted — cancelling Gradle
 build...`). Run it in a terminal, or give the command a 10-minute timeout.

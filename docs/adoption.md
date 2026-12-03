@@ -26,12 +26,11 @@ The same text everywhere; do not invent variants.
   `compose-render`, `android-simulator` or `compose-ui-builder` from `/plugins`.
 - **Antigravity:** `curl -fsSL https://raw.githubusercontent.com/yschimke/compose-agent-plugins/main/scripts/antigravity-install.py | python3 -`
   (the combined `compose-preview` plugin).
-- **Cursor:** `curl -fsSL https://raw.githubusercontent.com/yschimke/compose-agent-plugins/main/scripts/cursor-install.py | python3 -`,
-  then Developer: Reload Window (the combined `compose-preview` plugin; `--plugin <name>` for the
-  targeted ones).
+- **Cursor:** `curl -fsSL https://raw.githubusercontent.com/yschimke/compose-agent-plugins/main/scripts/cursor-install.py | python3 - --plugin compose-render --plugin android-simulator`,
+  then Developer: Reload Window (the same per-tool plugins).
 - **Anything else, or no plugin system:**
   `curl -fsSL https://raw.githubusercontent.com/yschimke/skills/main/scripts/install.sh | bash`
-  (the `compose-preview` CLI and the five default skills). The `android-simulator` CLI is a
+  (the `compose-render` CLI and the five default skills). The `android-simulator` CLI is a
   separate install:
   `curl -fsSL https://raw.githubusercontent.com/yschimke/android-simulator/main/scripts/install.sh | bash`.
 - **No shell (Claude chat, Cowork, ChatGPT):** the `compose-catalogs` plugin, or the hosted MCP
@@ -52,8 +51,9 @@ Then: **"Ask your agent to render one of your previews."** That is the whole onb
 per intent: `compose-render` to render and review previews, `android-simulator` to run an app,
 `compose-ui-builder` to design from the catalogs ([product split](product-split.md)). The README's
 quick start shows that choice. `compose-preview` stays supported and carries no deprecation notice
-until the targeted plugins and upgrades from `compose-preview` have been tried. Antigravity, Cursor
-and OpenCode keep `compose-preview` until their installers learn the targeted plugins.
+until the targeted plugins and upgrades from `compose-preview` have been tried. Cursor's installer takes
+them with `--plugin`; Antigravity and OpenCode keep `compose-preview` until their installers learn
+the targeted plugins.
 
 ## Level 2: cookie trails, not context
 
@@ -62,7 +62,7 @@ Further capability is discovered when it becomes relevant, never preloaded.
 - **Next-step hints.** The `compose-preview` skill ends with an "Offer the next step" table: a
   signal the agent can see, and one sentence it may offer once, at the end of a reply. Preview CI
   and pull request review lead to the optional `compose-review` plugin; browsing everything leads
-  to `compose-preview browse` or the VS Code extension; a running app leads to the simulator
+  to `compose-render browse` or the VS Code extension; a running app leads to the simulator
   reference; designing a new screen leads to the UI Builder. Never more than one offer per reply,
   and never repeat an ignored offer.
 - **Reference index, not preload.** Everything in a skill's `references/` is reached by a table

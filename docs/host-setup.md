@@ -92,8 +92,8 @@ agy plugin install https://github.com/yschimke/compose-agent-plugins/tree/main/p
 Install any of the three. The `compose-render` plugin needs the `compose-render` command and Java 17;
 `android-simulator` needs the `android-simulator` CLI and Java 21; each plugin's setup skill
 offers to install its CLI when it is missing. Verify: restart, then `/mcp` lists the plugin's server
-(`plugin:compose-render:cli`, `plugin:android-simulator:simulator`,
-`plugin:compose-ui-builder:catalog`).
+(`plugin:compose-render:compose-preview-mcp`, `plugin:android-simulator:android-simulator`,
+`plugin:compose-ui-builder:compose-preview-catalog`).
 
 The combined `compose-preview` plugin (`/plugin install compose-preview@compose-agent-plugins`)
 stays supported; uninstall it before installing the targeted ones. With it, `/mcp` lists

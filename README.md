@@ -31,8 +31,8 @@ codex plugin marketplace add yschimke/compose-agent-plugins
 
 then enable the plugins you want from `/plugins`.
 
-Antigravity and OpenCode install the combined `compose-preview` plugin, as does
-Cursor by default; it also stays supported on the hosts above. See
+Cursor takes the same per-tool plugins from its installer. Antigravity and OpenCode install the
+combined `compose-preview` plugin, which also stays supported on the hosts above. See
 [Plugins](#plugins).
 
 Antigravity:
@@ -44,19 +44,18 @@ curl -fsSL https://raw.githubusercontent.com/yschimke/compose-agent-plugins/main
 Cursor:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/yschimke/compose-agent-plugins/main/scripts/cursor-install.py | python3 -
+curl -fsSL https://raw.githubusercontent.com/yschimke/compose-agent-plugins/main/scripts/cursor-install.py | python3 - --plugin compose-render --plugin android-simulator
 ```
 
-then Developer: Reload Window. For the targeted plugins instead, pass them:
-`… | python3 - --plugin compose-render --plugin android-simulator` (any of
-`compose-render`, `android-simulator`, `compose-ui-builder`).
+then Developer: Reload Window. Pass any of `compose-render`, `android-simulator`,
+`compose-ui-builder`; with no `--plugin` it installs the combined `compose-preview`.
 
 OpenCode:
 
 ```sh
 npx skills add yschimke/skills --global --yes --skill compose-preview --skill compose-ui-builder --skill compose-catalog --skill compose-design-review --skill android-simulator
 curl -fsSL https://raw.githubusercontent.com/yschimke/compose-agent-plugins/main/scripts/opencode-install.py | python3 -
-compose-preview mcp install --opencode
+compose-render mcp install --opencode
 ```
 
 Any other agent (Gemini CLI, Copilot, …), or no plugin system:
@@ -79,7 +78,7 @@ MCP server `https://preview.coo.ee/mcp` directly. Don't install both:
 
 - **`compose-preview`**: the combined plugin, and the install for Antigravity,
   Cursor and OpenCode. Renders your
-  project's previews through the local `compose-preview mcp serve` server and
+  project's previews through the local `compose-render mcp serve` server and
   reaches the hosted catalogs and UI Builder through `compose-preview-catalog`;
   ships the `compose-preview`, `compose-catalog`, `compose-design-review`,
   `android-simulator` and `compose-ui-builder` skills.
@@ -92,7 +91,7 @@ MCP server `https://preview.coo.ee/mcp` directly. Don't install both:
   duplicates another's server:
   - **`compose-render`**: render and review your project's previews (the local
     server, the `compose-preview` and `compose-design-review` skills, the render
-    hooks). Needs the `compose-preview` CLI and Java 17.
+    hooks). Needs the `compose-render` CLI and Java 17.
   - **`android-simulator`**: run a whole app with no emulator (the
     `android-simulator mcp serve` server and the `android-simulator` skill).
     Needs `android-simulator` 0.7.0 or later, and Java 21.

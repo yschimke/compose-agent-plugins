@@ -1,10 +1,10 @@
 {
   "$comment": "Written by scripts/update-skills.py. Do not edit the vendored skills; scripts/check_generated.py checks them against this file.",
-  "commit": "640b3c14d9f6e384a6b0e9d2205d93222371af46",
+  "commit": "05b94c4b4240faaaa53dca874ea903d488f66618",
   "files": {
     "android-simulator/SKILL.md": {
       "mode": "100644",
-      "sha256": "611a9bb2cc0b8aad227e616b5fb6034d6431e63270e171a2370448cfb5413a9a"
+      "sha256": "b474034c29f5be19a6d4013dda287eca57f2ff530dbb3d6429004b7ba52b8354"
     },
     "android-simulator/references/simulator-iterate.md": {
       "mode": "100644",
@@ -14,17 +14,21 @@
       "mode": "100644",
       "sha256": "a96d935aaaca2d190bdefa51c287b924019b6ef6280ea88d191fa30f37f56522"
     },
+    "android-simulator/references/simulator-remote.md": {
+      "mode": "100644",
+      "sha256": "a7e0461c4580329c6a6df36efdce4f542675b8194fc7a0cce0050d5454dba4ba"
+    },
     "android-simulator/references/simulator-tests.md": {
       "mode": "100644",
-      "sha256": "1c9e3c7b83e235f9b0dcdbbcaee65652df90f5f74fdd45463d49e52d4c048625"
+      "sha256": "86814fc29723a7c6fc9dd2924d9e79d75e7f87ccd0f48e9d3a94941fe95c01b3"
     },
     "android-simulator/references/simulator-wear.md": {
       "mode": "100644",
-      "sha256": "2d855763bd1b34946667b07da646ccce068a21171304125517a4dbbcb6956712"
+      "sha256": "7347cd42b8eb0fb56b3edfc89026cb8f34b84d4d61dce537fb57b66dd3464ea8"
     },
     "android-simulator/references/simulator.md": {
       "mode": "100644",
-      "sha256": "08d987e20c6bedb65916823ae030cbce4c21ab904609ec3ef054e6d8fda15dfb"
+      "sha256": "b99f93de377ccee99d2077b4d7ad4b4723efc86dc937ac5d494e91643b2904c8"
     },
     "compose-catalog/SKILL.md": {
       "mode": "100644",
@@ -36,7 +40,7 @@
     },
     "compose-catalog/references/server-access.md": {
       "mode": "100644",
-      "sha256": "107a9879db6f8fa06e93668280a6cc4713ede56b70f0565a25b3874931b59298"
+      "sha256": "8ce0009dc6e8ab1495e9d174c61ca6cd2fe5dba46989cc51af3632c3fe102268"
     },
     "compose-design-review/SKILL.md": {
       "mode": "100644",
@@ -132,7 +136,7 @@
     },
     "compose-preview/references/mcp.md": {
       "mode": "100644",
-      "sha256": "8ea96624a6eb9ac9fbd6b65b54cc6b18089884b8e3c752c52f7becbcf25c87c7"
+      "sha256": "05c066df43f29176d7bb229e490554e14bafe81b9dfe156ca0c65cb3d8cda46e"
     },
     "compose-preview/references/override-knobs.md": {
       "mode": "100644",
@@ -156,7 +160,7 @@
     },
     "compose-preview/references/setup.md": {
       "mode": "100644",
-      "sha256": "224ad0b0f5e4edd70294ad396a1e0f65dcc1c27a124bd41cdef3f86d11c662bb"
+      "sha256": "6a0fa6d563c8bb002ea31179d72fede18463eae95ceb1f2ae02fea6efbcb85db"
     },
     "compose-preview/references/state-hoisting.md": {
       "mode": "100644",
@@ -204,7 +208,7 @@
     },
     "compose-ui-builder/references/local-host.md": {
       "mode": "100644",
-      "sha256": "84f50276383de36265caa6d3971457b6865fc6c4ed34e7763f7925244357ff26"
+      "sha256": "739ba7fd8bdf51361703f7b9773db920345a217888e4faed4fa874546733560c"
     },
     "compose-ui-builder/references/m3-catalog.md": {
       "mode": "100644",
@@ -223,7 +227,7 @@
       "sha256": "9f2a8f7cbeaeffd327fc2e29178b821fa5d5a7b82787824e59deb107df6750fb"
     }
   },
-  "ref": "main",
+  "ref": "05b94c4b4240faaaa53dca874ea903d488f66618",
   "repository": "https://github.com/yschimke/skills",
   "skills": [
     "android-simulator",

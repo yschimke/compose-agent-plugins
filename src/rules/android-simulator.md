@@ -10,9 +10,11 @@ workflow itself is in the `android-simulator` skill.
 - **No MCP server?** Use the `android-simulator` command from the workspace:
   `android-simulator start app-debug.apk`, then `android-simulator cmd …`, `events`, `logs` and
   `stop`. If the command is missing, the `android-simulator-setup` skill installs it.
-- **Commands missing from `simulator_command`'s list** (`auth`, `controls`, `splash` and others)
-  are still forwarded; if the host refuses one, send it with `android-simulator cmd` against a
-  session started with `android-simulator start`.
+- **Plugin commands.** From v0.26.0, `simulator_command`'s list names every built-in command and
+  `cmd` also takes commands a plugin adds: `{"cmd":"plugins"}` lists them with their usage. Up to
+  v0.25.0 some commands (`auth`, `controls`, `splash` and others) are missing from the list; if
+  the host refuses one, send it with `android-simulator cmd` against a session started with
+  `android-simulator start`.
 - **Look before you report.** After a tap, swipe or text entry, take a screenshot and look at it
   before saying what the app did. If a launch fails, say so with the error; never describe a
   screen you have not seen.

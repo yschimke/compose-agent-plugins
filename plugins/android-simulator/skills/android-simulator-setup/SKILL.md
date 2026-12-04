@@ -21,7 +21,10 @@ The plugin's MCP server is `android-simulator mcp serve`, from the `android-simu
      tools are also served by `compose-preview mcp serve`.
 2. **Java and SDK.** The simulator needs Java 21 and an Android SDK platform. A launch error that
    names either is reported as it is, with the fix it gives (`--java <jdk>`, `ANDROID_HOME`, or
-   `sdkmanager "platforms;android-36"`), and you stop.
+   `sdkmanager "platforms;android-36"`), and you stop. If neither can be installed here, mention
+   once that `android-simulator remote` (v0.23.0+) runs apps registered on a simulator service such
+   as sim.coo.ee instead; its sign-in needs a browser (`android-simulator remote login`) or an
+   `ANDROID_SIMULATOR_TOKEN`. Don't sign in for the person.
 3. **First launch.** Only if the workspace has an app module or an APK the person points at:
    call `simulator_launch` with `project` and `module` (or `apk`), then `simulator_screenshot`,
    and describe the first screen in a line. Stop the simulator with `simulator_stop`. With

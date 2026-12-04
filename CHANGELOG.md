@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.19.0](https://github.com/yschimke/compose-agent-plugins/compare/v0.18.0...v0.19.0) (2026-12-04)
+
+
+### Features
+
+* per-tool plugins for the Antigravity and OpenCode installers ([#238](https://github.com/yschimke/compose-agent-plugins/issues/238)) ([e30016c](https://github.com/yschimke/compose-agent-plugins/commit/e30016cd94f67eddc2a0a3357f2f26db964f508a))
+
+
+### Bug Fixes
+
+* bundle the viewer from compose-preview-mcp v4.29.0 ([#233](https://github.com/yschimke/compose-agent-plugins/issues/233)) ([0921c99](https://github.com/yschimke/compose-agent-plugins/commit/0921c99cc011f123849cf991d386a575d92ed227))
+* keep OpenCode's render server working on a CLI older than 2.105.0 ([#239](https://github.com/yschimke/compose-agent-plugins/issues/239)) ([ccd5963](https://github.com/yschimke/compose-agent-plugins/commit/ccd59631a8e863e15d0832287a2b9a473c589cfa))
+* vendor yschimke/skills at 640b3c14d9f6 ([#234](https://github.com/yschimke/compose-agent-plugins/issues/234)) ([996c818](https://github.com/yschimke/compose-agent-plugins/commit/996c818b252c651486188a20a2179dc0d4bef4aa))
+* vendor yschimke/skills at 7544d6daf219 ([#241](https://github.com/yschimke/compose-agent-plugins/issues/241)) ([4b42121](https://github.com/yschimke/compose-agent-plugins/commit/4b42121b8036662f35e6c3ad7542fb5a13c43ccf))
+
 ## [0.18.0](https://github.com/yschimke/compose-agent-plugins/compare/v0.17.0...v0.18.0) (2026-12-01)
 
 

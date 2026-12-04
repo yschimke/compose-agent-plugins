@@ -1,10 +1,10 @@
 {
   "$comment": "Written by scripts/update-skills.py. Do not edit the vendored skills; scripts/check_generated.py checks them against this file.",
-  "commit": "7544d6daf219069983462c5cb0b5f871905d18fd",
+  "commit": "7d3e9da4cc67680c086a6347036f8de529df6048",
   "files": {
     "android-simulator/SKILL.md": {
       "mode": "100644",
-      "sha256": "b474034c29f5be19a6d4013dda287eca57f2ff530dbb3d6429004b7ba52b8354"
+      "sha256": "6d299d85ce45ad92fa928a77742629c6c327433ce295cffbc0fbb23a7636b70d"
     },
     "android-simulator/references/simulator-iterate.md": {
       "mode": "100644",
@@ -28,7 +28,7 @@
     },
     "android-simulator/references/simulator.md": {
       "mode": "100644",
-      "sha256": "b99f93de377ccee99d2077b4d7ad4b4723efc86dc937ac5d494e91643b2904c8"
+      "sha256": "b48de2969678ea7ec01ff8e8b59d982c138394fb23448963eec75c76413f9a06"
     },
     "compose-catalog/SKILL.md": {
       "mode": "100644",
@@ -227,7 +227,7 @@
       "sha256": "9f2a8f7cbeaeffd327fc2e29178b821fa5d5a7b82787824e59deb107df6750fb"
     }
   },
-  "ref": "7544d6daf219069983462c5cb0b5f871905d18fd",
+  "ref": "7d3e9da",
   "repository": "https://github.com/yschimke/skills",
   "skills": [
     "android-simulator",

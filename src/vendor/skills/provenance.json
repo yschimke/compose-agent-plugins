@@ -1,10 +1,10 @@
 {
   "$comment": "Written by scripts/update-skills.py. Do not edit the vendored skills; scripts/check_generated.py checks them against this file.",
-  "commit": "640b3c14d9f6e384a6b0e9d2205d93222371af46",
+  "commit": "28ef154eecf9ca07d5dcae585c48b8f52aeed6a9",
   "files": {
     "android-simulator/SKILL.md": {
       "mode": "100644",
-      "sha256": "611a9bb2cc0b8aad227e616b5fb6034d6431e63270e171a2370448cfb5413a9a"
+      "sha256": "ccb6e68fc8cdd6fb4c2a65b0dc50e09469df0a48709600cd401925c04c90b48e"
     },
     "android-simulator/references/simulator-iterate.md": {
       "mode": "100644",
@@ -24,7 +24,7 @@
     },
     "android-simulator/references/simulator.md": {
       "mode": "100644",
-      "sha256": "08d987e20c6bedb65916823ae030cbce4c21ab904609ec3ef054e6d8fda15dfb"
+      "sha256": "5698244a5905b2d3f677fd400178a933f58e0ee652fbfe98dadf4b480ba96550"
     },
     "compose-catalog/SKILL.md": {
       "mode": "100644",
@@ -36,7 +36,7 @@
     },
     "compose-catalog/references/server-access.md": {
       "mode": "100644",
-      "sha256": "107a9879db6f8fa06e93668280a6cc4713ede56b70f0565a25b3874931b59298"
+      "sha256": "8ce0009dc6e8ab1495e9d174c61ca6cd2fe5dba46989cc51af3632c3fe102268"
     },
     "compose-design-review/SKILL.md": {
       "mode": "100644",
@@ -132,7 +132,7 @@
     },
     "compose-preview/references/mcp.md": {
       "mode": "100644",
-      "sha256": "8ea96624a6eb9ac9fbd6b65b54cc6b18089884b8e3c752c52f7becbcf25c87c7"
+      "sha256": "05c066df43f29176d7bb229e490554e14bafe81b9dfe156ca0c65cb3d8cda46e"
     },
     "compose-preview/references/override-knobs.md": {
       "mode": "100644",
@@ -156,7 +156,7 @@
     },
     "compose-preview/references/setup.md": {
       "mode": "100644",
-      "sha256": "224ad0b0f5e4edd70294ad396a1e0f65dcc1c27a124bd41cdef3f86d11c662bb"
+      "sha256": "6a0fa6d563c8bb002ea31179d72fede18463eae95ceb1f2ae02fea6efbcb85db"
     },
     "compose-preview/references/state-hoisting.md": {
       "mode": "100644",
@@ -204,7 +204,7 @@
     },
     "compose-ui-builder/references/local-host.md": {
       "mode": "100644",
-      "sha256": "84f50276383de36265caa6d3971457b6865fc6c4ed34e7763f7925244357ff26"
+      "sha256": "739ba7fd8bdf51361703f7b9773db920345a217888e4faed4fa874546733560c"
     },
     "compose-ui-builder/references/m3-catalog.md": {
       "mode": "100644",

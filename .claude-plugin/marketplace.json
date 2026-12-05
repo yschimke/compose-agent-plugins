@@ -23,7 +23,7 @@
       "source": "./plugins/compose-render"
     },
     {
-      "description": "Run a whole Android, Wear OS, car or XR app in Robolectric's simulator, with no emulator or device, and drive it from your agent.",
+      "description": "Run a whole Android, Wear OS, car, XR or AI-glasses app in Robolectric's simulator with no emulator: drive flows, audit findings/a11y/privacy, and capture Play Store screenshots.",
       "name": "android-simulator",
       "source": "./plugins/android-simulator"
     },

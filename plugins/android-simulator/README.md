@@ -1,9 +1,12 @@
 # Android Simulator
 
-Run a whole Android, Wear OS, car or XR app in Robolectric's simulator, with no
-emulator or device, and let your agent drive it: launch an APK or a Gradle app
-module, tap and type, take screenshots and read its logs. It is one of the
-targeted plugins split out of `compose-preview`.
+Run a whole Android, Wear OS, car, XR or AI-glasses app in Robolectric's simulator,
+with no emulator or device, and let your agent drive it: launch an APK or a Gradle
+app module, tap and type, take screenshots and read its logs, inspect preferences
+and navigation, run runtime findings / accessibility / localization / privacy
+audits, record scenarios into `androidTest`s, and capture validated Google Play
+Store screenshots for Fastlane `supply` and Gradle Play Publisher (AGPP). It is one
+of the targeted plugins split out of `compose-preview`.
 
 Start at <https://preview.coo.ee/start/>. This folder is generated from
 [`yschimke/compose-agent-plugins`](https://github.com/yschimke/compose-agent-plugins);
@@ -13,8 +16,9 @@ install steps for each harness are in its
 ## Requirements
 
 The `android-simulator` command on `PATH`, 0.7.0 or later (the first release
-with `android-simulator mcp serve`), Java 21 and an Android SDK platform.
-Install it with:
+with `android-simulator mcp serve`; 0.31.0+ for runtime findings, screen reader,
+and HAR replay, 0.32.0+ for `store` Fastlane/AGPP screenshots), Java 21 and an
+Android SDK platform. Install it with:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/yschimke/android-simulator/main/scripts/install.sh | bash
@@ -42,7 +46,7 @@ It has no hooks.
 
 The simulator runs on your machine. The apps you run in it make whatever
 network requests they make, unless you launch them with an offline `network`
-mode. The plugin itself sends nothing anywhere.
+mode or `networkReplay` HAR recording. The plugin itself sends nothing anywhere.
 
 ## License
 

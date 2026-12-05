@@ -2,7 +2,7 @@
   "author": {
     "name": "Yuri Schimke"
   },
-  "description": "Run a whole Android, Wear OS, car or XR app in Robolectric's simulator, with no emulator or device, and drive it from your agent.",
+  "description": "Run a whole Android, Wear OS, car, XR or AI-glasses app in Robolectric's simulator with no emulator: drive flows, audit findings/a11y/privacy, and capture Play Store screenshots.",
   "extensions": {
     "com.openai": {
       "onboardingSkill": "./skills/android-simulator-setup/SKILL.md"
@@ -18,7 +18,7 @@
     ],
     "developerName": "Yuri Schimke",
     "displayName": "Android Simulator",
-    "longDescription": "Launch an APK or a Gradle app module in Robolectric's simulator, then drive it, take screenshots and read its logs, with no emulator or device.",
+    "longDescription": "Launch an APK or Gradle app module in Robolectric's simulator with no emulator or device: drive flows, inspect state and logs, run findings/accessibility/localization/privacy audits, and capture validated Play Store screenshots for Fastlane and AGPP.",
     "shortDescription": "Run an Android app without an emulator."
   },
   "keywords": [
@@ -27,7 +27,9 @@
     "robolectric",
     "apk",
     "wear",
-    "testing"
+    "testing",
+    "fastlane",
+    "screenshots"
   ],
   "license": "Apache-2.0",
   "mcpServers": {

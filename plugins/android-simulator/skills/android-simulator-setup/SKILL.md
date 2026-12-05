@@ -30,8 +30,8 @@ The plugin's MCP server is `android-simulator mcp serve`, from the `android-simu
    and describe the first screen in a line. Stop the simulator with `simulator_stop`. With
    nothing to launch, say the plugin is ready and stop.
 4. **Close** with one line: ask what to do in the app ("open settings and turn on dark mode").
-   Point at the `android-simulator` skill's references for Wear, networks and live reload only
-   if the person asks.
+   Point at the `android-simulator` skill's references for Wear, networks, live reload, Play Store
+   screenshots (Fastlane / AGPP), and QA / findings / privacy audits only if the person asks.
 
 Never start an emulator or a device for this plugin, and never claim the app did something without
 a command result or screenshot that shows it.

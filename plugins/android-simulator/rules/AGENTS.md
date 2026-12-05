@@ -10,11 +10,18 @@ workflow itself is in the `android-simulator` skill.
 - **No MCP server?** Use the `android-simulator` command from the workspace:
   `android-simulator start app-debug.apk`, then `android-simulator cmd …`, `events`, `logs` and
   `stop`. If the command is missing, the `android-simulator-setup` skill installs it.
-- **Plugin commands.** From v0.26.0, `simulator_command`'s list names every built-in command and
-  `cmd` also takes commands a plugin adds: `{"cmd":"plugins"}` lists them with their usage. Up to
-  v0.25.0 some commands (`auth`, `controls`, `splash` and others) are missing from the list; if
-  the host refuses one, send it with `android-simulator cmd` against a session started with
+- **MCP options and commands.** From v0.26.0, `simulator_command`'s list names every built-in
+  command (including v0.30.0–v0.32.0 additions: `findings`, `localization`, `screenReader`,
+  `focus`, `privacy`, `prefs`, `navigation`, `clock`, `idle`, `standby`, `roles`, `sms`, `camera`,
+  `microphone`, `toasts`, and `http` HAR replay / routes) and `cmd` also takes plugin commands
+  (`{"cmd":"plugins"}` lists them). From v0.31.0, `simulator_launch` also takes `findings`,
+  `findingsIgnore`, `screenReader`, `networkReplay`, and `networkReplayMiss`. On older releases,
+  send unlisted commands with `android-simulator cmd` against a session started with
   `android-simulator start`.
+- **Play Store screenshots and QA CLI.** For Fastlane `supply` or Gradle Play Publisher (AGPP)
+  screenshots (enforcing Google Play form-factor and Wear OS WO-G5 rules), use
+  `android-simulator store init`, `store update` and `store validate`. For headless audits and
+  repros, use `android-simulator check`, `privacy`, `--record` and `scenario export`.
 - **Look before you report.** After a tap, swipe or text entry, take a screenshot and look at it
   before saying what the app did. If a launch fails, say so with the error; never describe a
   screen you have not seen.

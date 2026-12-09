@@ -63,7 +63,9 @@ curl -fsSL https://raw.githubusercontent.com/yschimke/compose-agent-plugins/main
 Auxiliary Pane gallery sidecar, the viewer card and its rules), `android-simulator` (the running
 app) and `compose-ui-builder` (the hosted UI Builder and catalogs). They replace the combined
 plugins, which carry the same MCP servers, and leave the other per-tool plugins as they are.
-Without `--plugin` the script installs the combined `compose-preview`; with `--catalogs` it
+`android-simulator` also installs the `android-simulator` command its MCP server runs, with that
+repository's `install.sh`, when it is on neither `PATH` nor `~/.local/bin` (it needs Java 21 and an
+Android SDK platform to run); `--no-cli` skips that. Without `--plugin` the script installs the combined `compose-preview`; with `--catalogs` it
 installs `compose-catalogs` instead, for a machine without Java. Either of those uninstalls the
 other one and the per-tool plugins, so they never coexist. The retired `compose-skills` and
 `yschimke-skills` bundles are always removed. It also updates an

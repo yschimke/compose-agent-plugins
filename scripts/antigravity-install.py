@@ -6,6 +6,7 @@ Run from anywhere; no checkout needed:
   python3 scripts/antigravity-install.py              # the combined compose-preview plugin
   python3 scripts/antigravity-install.py --catalogs   # compose-catalogs instead (no Java)
   python3 scripts/antigravity-install.py --dry-run    # print the agy commands only
+  python3 scripts/antigravity-install.py --plugin android-simulator --no-cli   # plugin only
 
 --plugin installs one per-tool plugin and may be repeated: compose-render (the
 compose-render CLI's renderer, sidecar and viewer card), android-simulator (the
@@ -25,9 +26,14 @@ kept its old record, and the bare repository URL adds a second, MCP-only
 compose-preview. So each plugin is uninstalled until `agy plugin list` no
 longer shows it, then installed from its /tree/main/plugins/<name> URL. Then
 stale `compose-render`/`compose-preview mcp serve` processes are stopped; restart Antigravity after.
+
+The android-simulator plugin only runs `android-simulator mcp serve`, so when it is installed and
+that command is on neither PATH nor ~/.local/bin, the command is installed too, with its own
+install.sh (Java 21 needed to run it). --no-cli skips that.
 """
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -41,8 +47,14 @@ TARGETED = ("compose-render", "android-simulator", "compose-ui-builder")
 REPLACED = ("yschimke-skills", "compose-skills")
 MAX_UNINSTALLS = 5
 USAGE = ("usage: antigravity-install.py [--plugin compose-render|android-simulator|compose-ui-builder]... "
-         "[--catalogs] [--dry-run]")
+         "[--catalogs] [--no-cli] [--dry-run]")
 DRY_RUN = "--dry-run" in sys.argv
+NO_CLI = "--no-cli" in sys.argv
+# The command a plugin's MCP server runs, and the script that installs it.
+CLIS = {
+    "android-simulator": ("android-simulator",
+                          "https://raw.githubusercontent.com/yschimke/android-simulator/main/scripts/install.sh"),
+}
 
 
 def agy(*args: str) -> str:
@@ -97,7 +109,7 @@ def parse(args: list[str]) -> list[str]:
     catalogs = False
     rest = iter(args)
     for arg in rest:
-        if arg == "--dry-run":
+        if arg in ("--dry-run", "--no-cli"):
             continue
         if arg == "--catalogs":
             catalogs = True
@@ -125,6 +137,25 @@ ASK = {
 }
 
 
+def install_cli(plugin: str) -> bool:
+    """Install the command `plugin`'s MCP server runs, unless it is already there. False on failure."""
+    command, url = CLIS[plugin]
+    local = os.path.join(os.path.expanduser("~"), ".local", "bin", command)
+    if shutil.which(command) or os.access(local, os.X_OK):
+        print(f"{command} is already installed; update it with `{command} self-update`")
+        return True
+    script = f"curl -fsSL {url} | bash"
+    print(f"$ {script}")
+    if DRY_RUN:
+        return True
+    if subprocess.run(["bash", "-o", "pipefail", "-c", script], check=False).returncode != 0:
+        print(f"could not install {command}; run `{script}` yourself", file=sys.stderr)
+        return False
+    if not shutil.which("java"):
+        print(f"{command} needs Java 21 to run; install a JDK 21 or later", file=sys.stderr)
+    return True
+
+
 def main() -> None:
     wanted = parse(sys.argv[1:])
     if not shutil.which("agy"):
@@ -139,6 +170,7 @@ def main() -> None:
         agy("enable", name)
     if not DRY_RUN and shutil.which("pkill"):
         subprocess.run(["pkill", "-f", "compose-(preview|render).*mcp serve"], check=False)
+    cli_ok = all([install_cli(name) for name in wanted if name in CLIS and not NO_CLI])
     if DRY_RUN:
         return
     final = imports()
@@ -151,6 +183,8 @@ def main() -> None:
                  if e.get("name") == name and name not in wanted]
     if problems:
         sys.exit("unexpected `agy plugin list` entries:\n  " + "\n  ".join(problems))
+    if not cli_ok:
+        sys.exit(f"Installed {', '.join(wanted)}, but not every command they run; see above.")
     asks = "; or ".join(dict.fromkeys(ASK[name] for name in wanted))
     print(f"\nInstalled {', '.join(wanted)}. Restart Antigravity, then in a new session ask: {asks}.")
 

@@ -46,12 +46,23 @@ BEFORE = [
 ]
 
 
-def run(tmp: Path, *args: str, before: list = BEFORE) -> tuple[subprocess.CompletedProcess, list[dict], list[str]]:
+# A fake `curl` that logs its URL and serves an install.sh linking ~/.local/bin/android-simulator.
+FAKE_CURL = r'''#!/bin/sh
+echo "$@" >> "$HOME/curl.log"
+[ -n "$CURL_FAIL" ] && exit 22
+echo 'mkdir -p "$HOME/.local/bin" && printf "#!/bin/sh\n" > "$HOME/.local/bin/android-simulator" && chmod +x "$HOME/.local/bin/android-simulator"'
+'''
+
+
+def run(tmp: Path, *args: str, before: list = BEFORE, home: Path | None = None,
+        **extra: str) -> tuple[subprocess.CompletedProcess, list[dict], list[str]]:
     state = tmp / "state.json"
     state.write_text(json.dumps(before))
     log = tmp / "state.json.log"
     log.unlink(missing_ok=True)
-    env = dict(os.environ, AGY_STATE=str(state), PATH=f"{tmp}{os.pathsep}{os.environ['PATH']}")
+    home = home or Path(tempfile.mkdtemp(dir=tmp))
+    env = dict(os.environ, AGY_STATE=str(state), HOME=str(home),
+               PATH=f"{tmp}{os.pathsep}{os.environ['PATH']}", **extra)
     result = subprocess.run([sys.executable, str(SCRIPT), *args], capture_output=True, text=True, env=env)
     calls = [line for line in (log.read_text() if log.exists() else "").splitlines() if line != "list"]
     return result, json.loads(state.read_text()), calls
@@ -66,6 +77,8 @@ def main() -> None:
         # pkill is not needed for the test and must not touch real processes.
         (tmp / "pkill").write_text("#!/bin/sh\nexit 1\n")
         (tmp / "pkill").chmod(0o755)
+        (tmp / "curl").write_text(FAKE_CURL)
+        (tmp / "curl").chmod(0o755)
 
         prefix = "install https://github.com/yschimke/compose-agent-plugins/tree/main/plugins/"
 
@@ -112,6 +125,32 @@ def main() -> None:
         assert [c for c in calls if c.startswith("install ")] == [
             prefix + "compose-render", prefix + "android-simulator"], calls
         assert "enable compose-render" in calls and calls[-1] == "enable android-simulator", calls
+
+        # The android-simulator plugin installs the command its MCP server runs, once.
+        home = tmp / "home"
+        home.mkdir()
+        cli = home / ".local" / "bin" / "android-simulator"
+        result, after, calls = run(tmp, "--plugin", "android-simulator", home=home)
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert os.access(cli, os.X_OK), result.stdout + result.stderr
+        assert "yschimke/android-simulator/main/scripts/install.sh" in (home / "curl.log").read_text()
+        result, after, calls = run(tmp, "--plugin", "android-simulator", home=home)
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert "already installed" in result.stdout, result.stdout
+        assert len((home / "curl.log").read_text().splitlines()) == 1
+
+        # --no-cli, --dry-run and plugins without a command install nothing; a failed install fails.
+        for args in (["--plugin", "android-simulator", "--no-cli"], ["--plugin", "android-simulator", "--dry-run"],
+                     ["--plugin", "compose-render"], []):
+            fresh = Path(tempfile.mkdtemp(dir=tmp))
+            result, after, calls = run(tmp, *args, home=fresh)
+            assert result.returncode == 0, (args, result.stdout + result.stderr)
+            assert not (fresh / "curl.log").exists(), args
+        assert "$ curl -fsSL https://raw.githubusercontent.com/yschimke/android-simulator" in run(
+            tmp, "--plugin", "android-simulator", "--dry-run")[0].stdout
+        result, after, calls = run(tmp, "--plugin", "android-simulator", CURL_FAIL="1")
+        assert result.returncode != 0 and "could not install android-simulator" in result.stderr, result.stderr
+        assert [e["name"] for e in after] == ["android-simulator"], after
 
         # A per-tool plugin leaves the other per-tool plugins; the combined plugin replaces them.
         tools = [{"name": n, "source": "antigravity", "importedAt": "then"}

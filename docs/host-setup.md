@@ -165,12 +165,11 @@ What the installer copies, the hand-written config, authentication and the check
 ### Any other agent
 
 Gemini CLI, Copilot and hosts without a plugin system take the `compose-render` CLI and the five
-default skills (including `android-simulator`) from yschimke/skills, and the `android-simulator`
-CLI from its own installer:
+default skills (including `android-simulator`) from yschimke/skills. Its installer also installs the
+`android-simulator` CLI when it is missing (`--no-simulator-cli` skips that):
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/yschimke/skills/main/scripts/install.sh | bash
-curl -fsSL https://raw.githubusercontent.com/yschimke/android-simulator/main/scripts/install.sh | bash
 ```
 
 Register the simulator's MCP server as a stdio server whose command is `android-simulator` and

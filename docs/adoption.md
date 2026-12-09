@@ -30,9 +30,8 @@ The same text everywhere; do not invent variants.
   then Developer: Reload Window (the same per-tool plugins).
 - **Anything else, or no plugin system:**
   `curl -fsSL https://raw.githubusercontent.com/yschimke/skills/main/scripts/install.sh | bash`
-  (the `compose-render` CLI and the five default skills). The `android-simulator` CLI is a
-  separate install:
-  `curl -fsSL https://raw.githubusercontent.com/yschimke/android-simulator/main/scripts/install.sh | bash`.
+  (the `compose-render` CLI, the five default skills, and the `android-simulator` CLI when it is
+  missing).
 - **No shell (Claude chat, Cowork, ChatGPT):** the `compose-catalogs` plugin, or the hosted MCP
   URL `https://preview.coo.ee/mcp`. Only the UI Builder door and [host setup](host-setup.md)
   mention it.

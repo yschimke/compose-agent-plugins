@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import json
+import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -15,15 +17,74 @@ SCRIPT = ROOT / "scripts" / "cursor-install.py"
 CHECK = ROOT / "scripts" / "cursor-check.py"
 SMOKE = ROOT / "scripts" / "cursor-smoke.py"
 
+# A fake `curl` that logs its URL and serves an install.sh creating ~/.local/bin/android-simulator.
+FAKE_CURL = r'''#!/bin/sh
+echo "$@" >> "$HOME/curl.log"
+[ -n "$CURL_FAIL" ] && exit 22
+echo 'mkdir -p "$HOME/.local/bin" && printf "#!/bin/sh\n" > "$HOME/.local/bin/android-simulator" && chmod +x "$HOME/.local/bin/android-simulator"'
+'''
+
 
 class CursorInstallTest(unittest.TestCase):
-    def run_install(self, plugins_dir: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    def setUp(self) -> None:
+        # Every run gets a fresh HOME and a fake curl first on PATH, so no test downloads anything
+        # or sees an android-simulator command already on this machine.
+        self.sandbox = Path(tempfile.mkdtemp(prefix="cursor-install-test-"))
+        self.addCleanup(shutil.rmtree, self.sandbox, ignore_errors=True)
+        bin_dir = self.sandbox / "bin"
+        bin_dir.mkdir()
+        (bin_dir / "curl").write_text(FAKE_CURL, encoding="utf-8")
+        (bin_dir / "curl").chmod(0o755)
+        self.home = self.sandbox / "home"
+        self.home.mkdir()
+        path = [d for d in os.environ["PATH"].split(os.pathsep)
+                if d and not (Path(d) / "android-simulator").exists()]
+        self.env = dict(os.environ, HOME=str(self.home), PATH=os.pathsep.join([str(bin_dir), *path]))
+
+    def run_install(self, plugins_dir: Path, *args: str, **extra: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
             [sys.executable, str(SCRIPT), "--plugins-dir", str(plugins_dir), *args],
             capture_output=True,
             text=True,
             check=False,
+            env=dict(self.env, **extra),
         )
+
+    def curl_log(self) -> list[str]:
+        log = self.home / "curl.log"
+        return log.read_text(encoding="utf-8").splitlines() if log.exists() else []
+
+    def test_android_simulator_installs_its_command_once(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            plugins_dir = Path(directory)
+            first = self.run_install(plugins_dir, "--plugin", "android-simulator")
+            self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
+            self.assertTrue(os.access(self.home / ".local" / "bin" / "android-simulator", os.X_OK))
+            self.assertEqual(1, len(self.curl_log()))
+            self.assertIn("yschimke/android-simulator/main/scripts/install.sh", self.curl_log()[0])
+            second = self.run_install(plugins_dir, "--plugin", "android-simulator")
+            self.assertEqual(second.returncode, 0, second.stdout + second.stderr)
+            self.assertIn("already installed", second.stdout)
+            self.assertEqual(1, len(self.curl_log()))
+
+    def test_no_cli_dry_run_and_other_plugins_install_no_command(self) -> None:
+        for args in (["--plugin", "android-simulator", "--no-cli"],
+                     ["--plugin", "android-simulator", "--dry-run"],
+                     ["--plugin", "compose-render"], []):
+            with tempfile.TemporaryDirectory() as directory:
+                result = self.run_install(Path(directory), *args)
+                self.assertEqual(result.returncode, 0, (args, result.stdout + result.stderr))
+                self.assertEqual([], self.curl_log(), args)
+        dry = self.run_install(Path(self.sandbox / "dry"), "--plugin", "android-simulator", "--dry-run")
+        self.assertIn("$ curl -fsSL https://raw.githubusercontent.com/yschimke/android-simulator", dry.stdout)
+
+    def test_failed_command_install_fails_but_keeps_the_plugin(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            plugins_dir = Path(directory)
+            result = self.run_install(plugins_dir, "--plugin", "android-simulator", CURL_FAIL="1")
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn("could not install android-simulator", result.stderr)
+            self.assertTrue((plugins_dir / "android-simulator" / ".cursor-plugin" / "plugin.json").is_file())
 
     def test_installs_compose_preview_from_checkout(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

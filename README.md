@@ -182,10 +182,12 @@ Other scripts:
   `opencode.json`.
 - `python3 scripts/opencode-check.py [--run --project …]`: skills, bundle, MCP config,
   `opencode mcp list`, and optionally one timed model turn.
-- `python3 scripts/cursor-install.py [--catalogs | --plugin NAME…] [--review] [--dry-run]`:
+- `python3 scripts/cursor-install.py [--catalogs | --plugin NAME…] [--review] [--no-cli] [--dry-run]`:
   install or update `compose-preview` (or `compose-catalogs`, or one or more of the
   targeted `compose-render`, `android-simulator`, `compose-ui-builder`) into
   `~/.cursor/plugins/local/`; `--review` also installs optional `compose-review`.
+  With `android-simulator`, it also installs the `android-simulator` command when missing
+  (`--no-cli` skips that).
 - `python3 scripts/cursor-check.py [--plugins-dir DIR]`: local plugin copy, MCP
   servers, empty inline hooks, design-reviewer, logo, and that the combined and
   targeted plugins do not coexist.

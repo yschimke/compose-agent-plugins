@@ -42,7 +42,8 @@ Antigravity:
 curl -fsSL https://raw.githubusercontent.com/yschimke/compose-agent-plugins/main/scripts/antigravity-install.py | python3 - --plugin compose-render --plugin android-simulator
 ```
 
-then restart Antigravity.
+then restart Antigravity. With `android-simulator` it also installs the `android-simulator`
+command when it is missing (`--no-cli` skips that).
 
 Cursor:
 
@@ -170,9 +171,10 @@ npx markdownlint-cli2 "**/*.md"
 
 Other scripts:
 
-- `python3 scripts/antigravity-install.py [--catalogs | --plugin NAME…] [--dry-run]`: install
+- `python3 scripts/antigravity-install.py [--catalogs | --plugin NAME…] [--no-cli] [--dry-run]`: install
   or update `compose-preview` (or `compose-catalogs`, or one or more of the per-tool plugins) in
-  Antigravity from GitHub, clearing stale and retired entries first.
+  Antigravity from GitHub, clearing stale and retired entries first, and the `android-simulator`
+  command with that plugin when it is missing.
 - `python3 scripts/antigravity-check.py`: plugin copies, MCP-only `gemini-cli` imports, card helper, CLI
   `preview=`/`project=` support, duplicate global MCP entries, stale servers.
 - `python3 scripts/opencode-install.py [--plugin NAME…] [--dry-run] [--config-dir DIR]`: install

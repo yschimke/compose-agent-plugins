@@ -8,6 +8,7 @@ Run from anywhere; no checkout needed:
   python3 scripts/cursor-install.py --plugin compose-render --plugin android-simulator
                                                  # targeted plugins instead (one or more)
   python3 scripts/cursor-install.py --review     # also install optional compose-review
+  python3 scripts/cursor-install.py --no-cli     # skip installing the android-simulator command
   python3 scripts/cursor-install.py --dry-run    # print what would change
   python3 scripts/cursor-install.py --plugins-dir DIR
 
@@ -21,6 +22,10 @@ compose-ui-builder) instead; they combine with each other but replace the combin
 compose-preview and compose-catalogs, which carry the same MCP servers.
 --review adds compose-review (PR review / preview CI skills) next to the primary
 plugin; it is not a substitute for compose-preview.
+
+The android-simulator plugin only runs `android-simulator mcp serve`, so when it is installed and
+that command is on neither PATH nor ~/.local/bin, the command is installed too, with its own
+install.sh (Java 21 needed to run it). --no-cli skips that.
 """
 
 from __future__ import annotations
@@ -28,7 +33,9 @@ from __future__ import annotations
 import argparse
 import io
 import json
+import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import urllib.request
@@ -44,6 +51,11 @@ PRIMARY = TARGETS + TARGETED
 OPTIONAL_REVIEW = "compose-review"
 # Host-foreign trees Cursor does not need; copying them only confuses a local install.
 SKIP_DIR_NAMES = {".codex-plugin", ".claude-plugin", "__pycache__"}
+# The command a plugin's MCP server runs, and the script that installs it.
+CLIS = {
+    "android-simulator": ("android-simulator",
+                          "https://raw.githubusercontent.com/yschimke/android-simulator/main/scripts/install.sh"),
+}
 
 
 def default_plugins_dir() -> Path:
@@ -182,9 +194,25 @@ def next_steps(wanted: list[str], plugins_dir: Path, *, installed: bool, review:
         print("Note: local renders need the compose-render CLI on PATH; the plugin's setup")
         print("skill installs it on first use, or run:")
         print("  curl -fsSL https://raw.githubusercontent.com/yschimke/skills/main/scripts/install.sh | bash")
-    if "android-simulator" in wanted and shutil.which("android-simulator") is None:
-        print("Note: the simulator needs the android-simulator command (0.7.0 or later) on PATH:")
-        print("  curl -fsSL https://raw.githubusercontent.com/yschimke/android-simulator/main/scripts/install.sh | bash")
+
+
+def install_cli(plugin: str, dry_run: bool) -> bool:
+    """Install the command `plugin`'s MCP server runs, unless it is already there. False on failure."""
+    command, url = CLIS[plugin]
+    local = Path.home() / ".local" / "bin" / command
+    if shutil.which(command) or os.access(local, os.X_OK):
+        print(f"{command} is already installed; update it with `{command} self-update`")
+        return True
+    script = f"curl -fsSL {url} | bash"
+    print(f"$ {script}")
+    if dry_run:
+        return True
+    if subprocess.run(["bash", "-o", "pipefail", "-c", script], check=False).returncode != 0:
+        print(f"could not install {command}; run `{script}` yourself", file=sys.stderr)
+        return False
+    if not shutil.which("java"):
+        print(f"{command} needs Java 21 to run; install a JDK 21 or later", file=sys.stderr)
+    return True
 
 
 def install_one(wanted: str, plugins_dir: Path, ref: str, dry_run: bool) -> Path | None:
@@ -217,6 +245,8 @@ def main() -> int:
                         help="Cursor local plugins directory (default ~/.cursor/plugins/local)")
     parser.add_argument("--ref", default="main",
                         help="git ref to download when not running from a checkout")
+    parser.add_argument("--no-cli", action="store_true",
+                        help="do not install the command a plugin's MCP server runs (android-simulator)")
     parser.add_argument("--dry-run", action="store_true")
     options = parser.parse_args()
 
@@ -237,18 +267,22 @@ def main() -> int:
             review_staging = install_one(OPTIONAL_REVIEW, plugins_dir, options.ref, options.dry_run)
             if review_staging is not None:
                 staging_roots.append(review_staging)
-        if options.dry_run:
-            next_steps(wanted, plugins_dir, installed=False, review=options.review)
-            return 0
-        for name in wanted:
-            verify(plugins_dir, name)
-        if options.review:
-            verify(plugins_dir, OPTIONAL_REVIEW)
+        if not options.dry_run:
+            for name in wanted:
+                verify(plugins_dir, name)
+            if options.review:
+                verify(plugins_dir, OPTIONAL_REVIEW)
     finally:
         for staging in staging_roots:
             shutil.rmtree(staging, ignore_errors=True)
 
-    next_steps(wanted, plugins_dir, installed=True, review=options.review)
+    cli_ok = all([install_cli(name, options.dry_run) for name in wanted
+                  if name in CLIS and not options.no_cli])
+    next_steps(wanted, plugins_dir, installed=not options.dry_run, review=options.review)
+    if not cli_ok:
+        print(f"\nInstalled {', '.join(wanted)}, but not every command they run; see above.",
+              file=sys.stderr)
+        return 1
     return 0
 
 

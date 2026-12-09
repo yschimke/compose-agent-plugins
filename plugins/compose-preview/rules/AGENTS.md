@@ -20,9 +20,10 @@ workflows themselves are in the `compose-preview` and `compose-ui-builder` skill
 - **Show it** with the `antigravity-viewer-card` skill: the `embed` line, a few bullets, no base64.
 - **Sidecar & simulator:** offer `[Compose Preview](sidecar://compose-preview/compose-preview/)` to
   open the Auxiliary Pane sidecar (`browse`, `ui-builder`, or `simulator`). After calling
-  `android_simulator_launch` (single or paired phone + watch), surface
-  `[Open Android Simulator](sidecar://compose-preview/compose-preview/simulator)` so the
-  person sees one live interactive side-pane view instead of inline cards, or pair
+  `android_simulator_launch` (single or paired phone + watch), call `simulator_open` or surface
+  `[Open Android Simulator](sidecar://compose-preview/compose-preview/simulator)`: the side pane
+  is the one live view (its **Snapshot** button puts the screen into the chat), and from v0.40.0
+  the launch's chat card is a snapshot that never updates. Or pair
   `compose-preview launch --project <dir> --live --adb` with `[Android Device Hub](sidecar://android-cli-plugin/device-hub/)`
   when testing standalone ADB flows.
 - **Design reviews:** delegate with `invoke_subagent(TypeName="self")`, not the packaged

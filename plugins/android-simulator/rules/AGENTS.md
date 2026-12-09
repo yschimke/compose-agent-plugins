@@ -22,6 +22,12 @@ workflow itself is in the `android-simulator` skill.
   screenshots (enforcing Google Play form-factor and Wear OS WO-G5 rules), use
   `android-simulator store init`, `store update` and `store validate`. For headless audits and
   repros, use `android-simulator check`, `privacy`, `--record` and `scenario export`.
+- **The live view is the side pane.** From v0.40.0, `simulator_launch`'s chat card is a
+  snapshot of the launch: one frame, never updated. The live, interactive view is the
+  **Android Simulator** side pane (`simulator_open`). After a launch, call `simulator_open` or tell
+  the person to open Android Simulator from the side pane rather than pointing at the card. The
+  side pane's **Snapshot** button puts the current screen into the chat. A card's **Go live**
+  button makes the card live, for hosts with no side pane.
 - **Look before you report.** After a tap, swipe or text entry, take a screenshot and look at it
   before saying what the app did. If a launch fails, say so with the error; never describe a
   screen you have not seen.

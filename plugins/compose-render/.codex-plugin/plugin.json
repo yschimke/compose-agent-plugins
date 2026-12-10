@@ -48,5 +48,5 @@
   "name": "compose-render",
   "repository": "https://github.com/yschimke/compose-agent-plugins",
   "skills": "./.codex-plugin/skills/",
-  "version": "0.19.0"
+  "version": "0.20.0"
 }

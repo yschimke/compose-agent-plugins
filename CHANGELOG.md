@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.20.0](https://github.com/yschimke/compose-agent-plugins/compare/v0.19.0...v0.20.0) (2026-12-10)
+
+
+### Features
+
+* cursor installer installs the android-simulator command ([#250](https://github.com/yschimke/compose-agent-plugins/issues/250)) ([b771016](https://github.com/yschimke/compose-agent-plugins/commit/b77101603c144df2e4de82b01b96784dda39d43a))
+* install the android-simulator command with the Antigravity plugin ([#248](https://github.com/yschimke/compose-agent-plugins/issues/248)) ([b1dff89](https://github.com/yschimke/compose-agent-plugins/commit/b1dff8979c68aa4e8400c12063df3aef3c8a63ed))
+
 ## [0.19.0](https://github.com/yschimke/compose-agent-plugins/compare/v0.18.0...v0.19.0) (2026-12-04)
 
 

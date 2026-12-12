@@ -1,22 +1,30 @@
 {
   "$comment": "Written by scripts/update-skills.py. Do not edit the vendored skills; scripts/check_generated.py checks them against this file.",
-  "commit": "7d3e9da4cc67680c086a6347036f8de529df6048",
+  "commit": "217a0baa71ec03d6dcac488aeccd1887f86f1170",
   "files": {
     "android-simulator/SKILL.md": {
       "mode": "100644",
-      "sha256": "6d299d85ce45ad92fa928a77742629c6c327433ce295cffbc0fbb23a7636b70d"
+      "sha256": "b9e2a579d1f3c87cfaae5954bf1517b59c764aadd3020d71a41c580f8263c2ee"
     },
     "android-simulator/references/simulator-iterate.md": {
       "mode": "100644",
-      "sha256": "a5e51e09bfce81d1c3cf828a61ad3342215035dbd58b0214a36fea9b2a6aa8a6"
+      "sha256": "0af88a623058f0bc6430a678f6864746895336e30398f4771020632092b474f7"
     },
     "android-simulator/references/simulator-network.md": {
       "mode": "100644",
-      "sha256": "a96d935aaaca2d190bdefa51c287b924019b6ef6280ea88d191fa30f37f56522"
+      "sha256": "fc9c199932ca56a0f012547a386c56cc16731c694f738783742163935ddc2da8"
+    },
+    "android-simulator/references/simulator-qa.md": {
+      "mode": "100644",
+      "sha256": "27dcaabef2ac7c6908763f6e54b472895dd0750ccd993dee9614ab90249b8d76"
     },
     "android-simulator/references/simulator-remote.md": {
       "mode": "100644",
-      "sha256": "a7e0461c4580329c6a6df36efdce4f542675b8194fc7a0cce0050d5454dba4ba"
+      "sha256": "9a18139ff8d76f330c6967f57670fc5f5d50a9fa178d9dd0f7aef3a8abcd7940"
+    },
+    "android-simulator/references/simulator-store-screenshots.md": {
+      "mode": "100644",
+      "sha256": "efca700df3ceeac523ac4dedce5495ac4157fe5bfe84d8d60994c0cbb4036ede"
     },
     "android-simulator/references/simulator-tests.md": {
       "mode": "100644",
@@ -24,11 +32,11 @@
     },
     "android-simulator/references/simulator-wear.md": {
       "mode": "100644",
-      "sha256": "7347cd42b8eb0fb56b3edfc89026cb8f34b84d4d61dce537fb57b66dd3464ea8"
+      "sha256": "c26e07ea8fc2225407d2da46baf2b7b5f8d2cb121235cfd583e514c29836d9d0"
     },
     "android-simulator/references/simulator.md": {
       "mode": "100644",
-      "sha256": "b48de2969678ea7ec01ff8e8b59d982c138394fb23448963eec75c76413f9a06"
+      "sha256": "c1118caf2a5084edabfa0a17a4d11aba3d2d3ec2990e92cd13792fb7193ff7ec"
     },
     "compose-catalog/SKILL.md": {
       "mode": "100644",
@@ -227,7 +235,7 @@
       "sha256": "9f2a8f7cbeaeffd327fc2e29178b821fa5d5a7b82787824e59deb107df6750fb"
     }
   },
-  "ref": "7d3e9da",
+  "ref": "main",
   "repository": "https://github.com/yschimke/skills",
   "skills": [
     "android-simulator",

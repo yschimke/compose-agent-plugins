@@ -717,6 +717,200 @@ class PrWatchTest(unittest.TestCase):
         self.rest_fixture("repos/acme/app/pulls/7", {"message": "Not Found"})
         self.assertIsNone(self.run_hook(PR_WATCH_API="rest", payload={"session_id": "s10"}))
 
+    def _make_fake_agentapi(self) -> tuple[Path, Path]:
+        log_file = self.root / "agentapi.jsonl"
+        script = self.root / "fake-agentapi.py"
+        script.write_text(
+            "#!/usr/bin/env python3\n"
+            "import json, sys\n"
+            f"with open({str(log_file)!r}, 'a', encoding='utf-8') as f:\n"
+            "    f.write(json.dumps(sys.argv[1:]) + '\\n')\n",
+            encoding="utf-8",
+        )
+        script.chmod(0o755)
+        return script, log_file
+
+    def _run_sidecar(self, **extra_env: str) -> subprocess.CompletedProcess[str]:
+        env = {
+            **self.env,
+            "PR_WATCH_SIDECAR_ONCE": "1",
+            "PR_WATCH_SIDECAR_INTERVAL": "2",
+            **extra_env,
+        }
+        return subprocess.run(
+            [sys.executable, str(STOP), "--harness=antigravity", "--event=Sidecar"],
+            capture_output=True,
+            text=True,
+            env=env,
+            timeout=15,
+        )
+
+    @staticmethod
+    def _clean_pr(checks: list[dict] | None = None, threads: list[dict] | None = None) -> dict:
+        return pull_request(
+            reviewThreads={"nodes": threads or []},
+            commits={
+                "nodes": [
+                    {
+                        "commit": {
+                            "oid": "abc1234def",
+                            "statusCheckRollup": {
+                                "state": "FAILURE" if checks else "SUCCESS",
+                                "contexts": {"nodes": checks or []},
+                            },
+                        }
+                    }
+                ]
+            },
+        )
+
+    def test_antigravity_sidecar_polls_and_calls_agentapi_send_message(self) -> None:
+        agentapi, agentapi_log = self._make_fake_agentapi()
+        self.respond([self._clean_pr()])
+        self.assertIsNone(
+            self.run_hook(
+                harness="antigravity",
+                payload={"session_id": None, "conversationId": "conv-ag-1", "cwd": str(self.workspace)},
+            )
+        )
+        self.respond(
+            [
+                self._clean_pr(
+                    checks=[{"__typename": "CheckRun", "name": "test", "status": "COMPLETED", "conclusion": "FAILURE", "detailsUrl": ""}]
+                )
+            ]
+        )
+        result = self._run_sidecar(PR_WATCH_AGENTAPI=str(agentapi))
+        self.assertEqual(result.returncode, 0)
+        calls = [json.loads(line) for line in agentapi_log.read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0][0], "send-message")
+        self.assertEqual(calls[0][1], "conv-ag-1")
+        self.assertIn("CI failed", calls[0][2])
+
+        # Second run does not double-report the same failure.
+        self._run_sidecar(PR_WATCH_AGENTAPI=str(agentapi))
+        calls_after = [json.loads(line) for line in agentapi_log.read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(len(calls_after), 1)
+
+    def test_relay_registration_and_sse_wakes_sidecar_and_rewake(self) -> None:
+        import http.server
+        import threading
+
+        recorded: dict[str, list] = {"watch": [], "ack": [], "stream": []}
+        sse_payload = {"seq": 5, "session_ids": ["conv-ag-2"], "pr_url": "https://github.com/acme/app/pull/7"}
+
+        class RelayHandler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, format: str, *args) -> None:
+                pass
+
+            def do_POST(self) -> None:
+                length = int(self.headers.get("Content-Length") or 0)
+                body = json.loads(self.rfile.read(length).decode("utf-8")) if length else {}
+                if self.path == "/watch":
+                    recorded["watch"].append(body)
+                elif self.path == "/ack":
+                    recorded["ack"].append(body)
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(b'{"ok":true}')
+
+            def do_GET(self) -> None:
+                if self.path.startswith("/stream"):
+                    recorded["stream"].append(self.path)
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/event-stream")
+                    self.end_headers()
+                    chunk = f": connected\n\nid: 5\nevent: pr_watch\ndata: {json.dumps(sse_payload)}\n\n"
+                    self.wfile.write(chunk.encode("utf-8"))
+                    self.wfile.flush()
+                else:
+                    self.send_response(404)
+                    self.end_headers()
+
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), RelayHandler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            relay_env = {
+                "PR_WATCH_RELAY_URL": f"http://127.0.0.1:{server.server_port}",
+                "PR_WATCH_RELAY_TOKEN": "test-relay-token",
+            }
+            agentapi, agentapi_log = self._make_fake_agentapi()
+
+            # Antigravity Stop registers the session with /watch.
+            self.respond([self._clean_pr()])
+            self.assertIsNone(
+                self.run_hook(
+                    harness="antigravity",
+                    payload={"session_id": None, "conversationId": "conv-ag-2", "cwd": str(self.workspace)},
+                    **relay_env,
+                )
+            )
+            self.assertEqual(len(recorded["watch"]), 1)
+            self.assertEqual(recorded["watch"][0]["session_id"], "conv-ag-2")
+            self.assertEqual(recorded["watch"][0]["harness"], "antigravity")
+            self.assertIn("https://github.com/acme/app/pull/7", recorded["watch"][0]["prs"])
+
+            # New review comment arrives; sidecar wakes via SSE, notifies agentapi, and acks seq=5.
+            self.respond(
+                [
+                    self._clean_pr(
+                        threads=[
+                            {
+                                "isResolved": False,
+                                "isOutdated": False,
+                                "path": "a.py",
+                                "line": 3,
+                                "comments": {
+                                    "nodes": [
+                                        {
+                                            "id": "rc-9",
+                                            "author": {"login": "bob"},
+                                            "body": "Handle null here",
+                                            "createdAt": "2026-12-13T00:00:00Z",
+                                        }
+                                    ]
+                                },
+                            }
+                        ]
+                    )
+                ]
+            )
+            res = self._run_sidecar(PR_WATCH_AGENTAPI=str(agentapi), **relay_env)
+            self.assertEqual(res.returncode, 0)
+            calls = [json.loads(line) for line in agentapi_log.read_text(encoding="utf-8").splitlines()]
+            self.assertEqual(len(calls), 1)
+            self.assertEqual(calls[0][1], "conv-ag-2")
+            self.assertIn("Handle null here", calls[0][2])
+            self.assertTrue(any(ack["session_id"] == "conv-ag-2" and ack["seq"] == 5 for ack in recorded["ack"]))
+
+            # Claude Code Rewake also wakes immediately on SSE (without waiting for the 60s interval).
+            self.respond([self._clean_pr()])
+            self.assertIsNone(
+                self.run_hook(harness="claude", payload={"session_id": "s-claude", "cwd": str(self.workspace)}, **relay_env)
+            )
+            self.respond(
+                [
+                    self._clean_pr(
+                        checks=[{"__typename": "CheckRun", "name": "lint", "status": "COMPLETED", "conclusion": "FAILURE", "detailsUrl": ""}]
+                    )
+                ]
+            )
+            status, stderr, _ = self.run_rewake(
+                payload={"session_id": "s-claude", "cwd": str(self.workspace)},
+                PR_WATCH_REWAKE_INTERVAL="60",
+                PR_WATCH_REWAKE_SECONDS="5",
+                **relay_env,
+            )
+            self.assertEqual(status, 2)
+            self.assertIn("lint", stderr)
+            self.assertTrue(any(ack["session_id"] == "s-claude" and ack["seq"] == 5 for ack in recorded["ack"]))
+        finally:
+            server.shutdown()
+            server.server_close()
+
 
 if __name__ == "__main__":
     unittest.main()

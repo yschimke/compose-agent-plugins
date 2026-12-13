@@ -1,0 +1,11 @@
+{
+  "args": [
+    "../../scripts/pr-watch.py",
+    "--harness=antigravity",
+    "--event=Sidecar"
+  ],
+  "command": "python3",
+  "description": "Background PR watcher that wakes idle Antigravity conversations via agentapi when review comments, CI failures, or merge conflicts arrive.",
+  "display_name": "PR Watch",
+  "restart_policy": "always"
+}

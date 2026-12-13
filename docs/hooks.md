@@ -199,6 +199,25 @@ It is off in Claude Code cloud sessions (`CLAUDE_CODE_REMOTE=true`), which can
 subscribe to pull request events, unless `PR_WATCH_REWAKE=1`;
 `PR_WATCH_REWAKE=0` turns it off everywhere.
 
+**Background sidecar (Antigravity Desktop).** The `pr-watch` plugin also ships
+an Antigravity sidecar (`sidecars/pr-watch/sidecar.json`) running
+`scripts/pr-watch.py --harness=antigravity --event=Sidecar`. It watches active
+Antigravity sessions recorded under `~/.local/state/pr-watch/` and wakes idle
+conversations via `agentapi send-message <conversationId> <summary>` when new
+review comments, CI failures, or merge conflicts arrive (sharing the same
+per-session file lock as the Stop and SessionStart hooks).
+
+**Optional self-hosted GitHub App relay.** By default `pr-watch` talks only to
+GitHub. For instant webhook-driven wakeups instead of 2-minute polling, each
+developer can self-deploy [`pr-watch-relay/`](../pr-watch-relay/README.md) to
+their own Cloudflare account with their own private GitHub App and set
+`PR_WATCH_RELAY_URL` and `PR_WATCH_RELAY_TOKEN`. Hooks then register watched
+pull requests with that personal relay (`POST /watch`), and both the Claude
+Code `asyncRewake` watcher and the Antigravity sidecar wait on its SSE
+`GET /stream` endpoint. Set `PR_WATCH_AUTO_NEW_CONVERSATION=1` in the sidecar
+environment to let unclaimed relay events open a new Antigravity conversation
+via `agentapi new-conversation`.
+
 **Limits.** In Codex and Antigravity a hook only runs when the harness does
 something, so an idle session there does not hear about CI that fails ten
 minutes after its last turn until it next stops or resumes. Waking one needs

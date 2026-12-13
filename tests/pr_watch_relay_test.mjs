@@ -1,0 +1,239 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import crypto from "node:crypto";
+
+import worker, { PrWatchHub } from "../pr-watch-relay/src/index.mjs";
+import { normalizeWebhookEvent, verifyWebhookSignature } from "../pr-watch-relay/src/github.mjs";
+
+function makeMemoryStorage() {
+  const store = new Map();
+  return {
+    async get(keys) {
+      if (Array.isArray(keys)) {
+        const result = new Map();
+        for (const key of keys) {
+          if (store.has(key)) {
+            result.set(key, structuredClone(store.get(key)));
+          }
+        }
+        return result;
+      }
+      return store.has(keys) ? structuredClone(store.get(keys)) : undefined;
+    },
+    async put(entries) {
+      for (const [key, value] of Object.entries(entries)) {
+        store.set(key, structuredClone(value));
+      }
+    },
+  };
+}
+
+function makeEnv({ webhookSecret = "whsec_test", relayToken = "tok_test" } = {}) {
+  const hub = new PrWatchHub({ storage: makeMemoryStorage() }, {});
+  return {
+    GITHUB_WEBHOOK_SECRET: webhookSecret,
+    PR_WATCH_RELAY_TOKEN: relayToken,
+    PR_WATCH_HUB: {
+      idFromName: () => "global",
+      get: () => ({
+        fetch: (request) => hub.fetch(request),
+      }),
+    },
+  };
+}
+
+function signBody(body, secret) {
+  return "sha256=" + crypto.createHmac("sha256", secret).update(body).digest("hex");
+}
+
+test("verifyWebhookSignature accepts valid HMAC-SHA256 and rejects invalid", async () => {
+  const body = JSON.stringify({ hello: "world" });
+  const sig = signBody(body, "secret-1");
+  assert.equal(await verifyWebhookSignature(body, sig, "secret-1"), true);
+  assert.equal(await verifyWebhookSignature(body, sig, "wrong-secret"), false);
+  assert.equal(await verifyWebhookSignature(body, "sha256=deadbeef", "secret-1"), false);
+  assert.equal(await verifyWebhookSignature(body, "", "secret-1"), false);
+});
+
+test("normalizeWebhookEvent handles CI failures, review comments, agent markers, and base pushes", () => {
+  const checkEvents = normalizeWebhookEvent(
+    "check_run",
+    {
+      action: "completed",
+      repository: { full_name: "yschimke/compose-agent-plugins" },
+      check_run: {
+        name: "validate",
+        conclusion: "failure",
+        head_sha: "abcdef1234567",
+        html_url: "https://github.com/yschimke/compose-agent-plugins/runs/99",
+        pull_requests: [{ number: 42, head: { ref: "agent/fix", sha: "abcdef1234567" } }],
+      },
+    },
+    "deliv-1",
+  );
+  assert.equal(checkEvents.length, 1);
+  assert.equal(checkEvents[0].kind, "ci_failed");
+  assert.equal(checkEvents[0].pr_number, 42);
+  assert.equal(checkEvents[0].pr_url, "https://github.com/yschimke/compose-agent-plugins/pull/42");
+
+  // Passing check runs are ignored.
+  const okCheck = normalizeWebhookEvent("check_run", {
+    action: "completed",
+    repository: { full_name: "yschimke/compose-agent-plugins" },
+    check_run: { name: "validate", conclusion: "success", pull_requests: [{ number: 42 }] },
+  });
+  assert.equal(okCheck.length, 0);
+
+  // Agent-authored comments are filtered out.
+  const agentComment = normalizeWebhookEvent("issue_comment", {
+    action: "created",
+    repository: { full_name: "yschimke/compose-agent-plugins" },
+    issue: { number: 42, pull_request: { html_url: "https://github.com/yschimke/compose-agent-plugins/pull/42" } },
+    comment: { user: { login: "yschimke" }, body: "Fixed! <!-- pr-watch:ignore -->" },
+  });
+  assert.equal(agentComment.length, 0);
+
+  // Human review comments are emitted.
+  const reviewComment = normalizeWebhookEvent("pull_request_review_comment", {
+    action: "created",
+    repository: { full_name: "yschimke/compose-agent-plugins" },
+    pull_request: {
+      number: 42,
+      html_url: "https://github.com/yschimke/compose-agent-plugins/pull/42",
+      head: { ref: "agent/fix", sha: "abcdef1234567" },
+    },
+    comment: {
+      user: { login: "reviewer" },
+      path: "src/foo.py",
+      line: 18,
+      body: "Please add a unit test here.",
+    },
+  });
+  assert.equal(reviewComment.length, 1);
+  assert.equal(reviewComment[0].kind, "review_comment");
+  assert.match(reviewComment[0].summary, /@reviewer on src\/foo\.py:18/);
+
+  // Push to default branch emits base_pushed.
+  const basePush = normalizeWebhookEvent("push", {
+    ref: "refs/heads/main",
+    after: "11223344",
+    repository: { full_name: "yschimke/compose-agent-plugins", default_branch: "main" },
+  });
+  assert.equal(basePush.length, 1);
+  assert.equal(basePush[0].kind, "base_pushed");
+});
+
+test("worker end-to-end: /watch, signed /webhook, /events, /ack, and /stream SSE", async () => {
+  const env = makeEnv();
+
+  // Unauthorized request rejected.
+  const unauth = await worker.fetch(new Request("https://relay.test/events"), env);
+  assert.equal(unauth.status, 401);
+
+  // Health & setup pages work without auth.
+  const health = await worker.fetch(new Request("https://relay.test/health"), env);
+  assert.equal(health.status, 200);
+  const setup = await worker.fetch(new Request("https://relay.test/setup"), env);
+  assert.equal(setup.status, 200);
+  assert.match(await setup.text(), /https:\/\/relay\.test\/webhook/);
+
+  // Register an Antigravity session watch.
+  const watchRes = await worker.fetch(
+    new Request("https://relay.test/watch", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer tok_test",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        session_id: "conv-123",
+        harness: "antigravity",
+        prs: ["https://github.com/yschimke/compose-agent-plugins/pull/77"],
+        branches: [{ repo: "yschimke/compose-agent-plugins", branch: "agent/pr-watch" }],
+      }),
+    }),
+    env,
+  );
+  assert.equal(watchRes.status, 200);
+
+  // Open an SSE stream for harness=antigravity before delivering a webhook.
+  const streamRes = await worker.fetch(
+    new Request("https://relay.test/stream?harness=antigravity", {
+      headers: { Authorization: "Bearer tok_test" },
+    }),
+    env,
+  );
+  assert.equal(streamRes.status, 200);
+  const reader = streamRes.body.getReader();
+  const decoder = new TextDecoder();
+
+  // First chunk is the connected comment.
+  const first = await reader.read();
+  assert.match(decoder.decode(first.value), /: connected/);
+
+  // Deliver a signed webhook for PR #77.
+  const webhookBody = JSON.stringify({
+    action: "completed",
+    repository: { full_name: "yschimke/compose-agent-plugins" },
+    check_run: {
+      name: "ci",
+      conclusion: "failure",
+      head_sha: "99887766",
+      pull_requests: [{ number: 77, head: { ref: "agent/pr-watch", sha: "99887766" } }],
+    },
+  });
+  const hookRes = await worker.fetch(
+    new Request("https://relay.test/webhook", {
+      method: "POST",
+      headers: {
+        "X-GitHub-Event": "check_run",
+        "X-GitHub-Delivery": "d-77",
+        "X-Hub-Signature-256": signBody(webhookBody, "whsec_test"),
+        "content-type": "application/json",
+      },
+      body: webhookBody,
+    }),
+    env,
+  );
+  assert.equal(hookRes.status, 200);
+
+  // SSE stream immediately receives the event targeting conv-123.
+  const second = await reader.read();
+  const sseText = decoder.decode(second.value);
+  assert.match(sseText, /event: pr_watch/);
+  assert.match(sseText, /"conv-123"/);
+  await reader.cancel();
+
+  // Pull endpoint also returns the event until acknowledged.
+  const eventsRes = await worker.fetch(
+    new Request("https://relay.test/events?session_id=conv-123", {
+      headers: { Authorization: "Bearer tok_test" },
+    }),
+    env,
+  );
+  const eventsBody = await eventsRes.json();
+  assert.equal(eventsBody.events.length, 1);
+  assert.equal(eventsBody.events[0].seq, 1);
+
+  // Acking seq=1 clears subsequent pulls.
+  const ackRes = await worker.fetch(
+    new Request("https://relay.test/ack", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer tok_test",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ session_id: "conv-123", seq: 1 }),
+    }),
+    env,
+  );
+  assert.equal(ackRes.status, 200);
+
+  const afterAck = await worker.fetch(
+    new Request("https://relay.test/events?session_id=conv-123", {
+      headers: { Authorization: "Bearer tok_test" },
+    }),
+    env,
+  );
+  assert.equal((await afterAck.json()).events.length, 0);
+});

@@ -464,6 +464,9 @@
       "skills": [
         "pr-watch"
       ],
+      "sidecars": [
+        "pr-watch"
+      ],
       "hooks": [
         {
           "event": "SessionStart",

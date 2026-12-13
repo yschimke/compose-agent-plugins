@@ -1,0 +1,12 @@
+{
+  "name": "pr-watch-relay",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare Worker + Durable Object GitHub App webhook relay for pr-watch.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test ../tests/pr_watch_relay_test.mjs"
+  }
+}

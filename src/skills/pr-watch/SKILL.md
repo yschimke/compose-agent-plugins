@@ -12,9 +12,15 @@ you working with a summary that starts "PR watch found new activity".
 
 In Claude Code, a background watcher keeps checking for about 25 minutes
 after you stop and wakes you with the same summary when something new
-arrives. In other hosts, events that arrive after you stop reach you on the
-next stop or the next session start. Either way, don't sleep or poll to wait
-for CI; finish the turn and let the hooks report it.
+arrives. In Antigravity Desktop, the `pr-watch` sidecar runs in the
+background and wakes idle conversations via `agentapi send-message`. When
+`PR_WATCH_RELAY_URL` and `PR_WATCH_RELAY_TOKEN` point at a deployed
+`pr-watch-relay` GitHub App worker, hooks register your watched pull requests
+and both the Claude Code watcher and Antigravity sidecar wake immediately on
+GitHub webhooks over SSE instead of waiting for the next poll. In other
+hosts, events that arrive after you stop reach you on the next stop or the
+next session start. Either way, don't sleep or poll to wait for CI; finish
+the turn and let the hooks report it.
 
 ## What it watches
 

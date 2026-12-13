@@ -124,10 +124,12 @@ def parse_arguments(argv: list[str]) -> tuple[str, str]:
             event = argument.split("=", 1)[1]
         else:
             raise SystemExit(0)
-    if harness not in ("claude", "codex", "antigravity") or event not in ("Stop", "SessionStart", "Rewake"):
+    if harness not in ("claude", "codex", "antigravity") or event not in ("Stop", "SessionStart", "Rewake", "Sidecar"):
         raise SystemExit(0)
     if event == "Rewake" and harness != "claude":
         raise SystemExit(0)  # asyncRewake is a Claude Code hook.
+    if event == "Sidecar" and harness != "antigravity":
+        raise SystemExit(0)  # Sidecars run under the Antigravity Desktop App.
     return harness, event
 
 
@@ -159,7 +161,7 @@ def emit_notice(harness: str, message: str) -> None:
         print(json.dumps({"systemMessage": message}))
 
 
-def session_key(hook_input: dict) -> str:
+def raw_session_id(hook_input: dict) -> str:
     raw = (
         hook_input.get("session_id")
         or hook_input.get("conversationId")
@@ -167,7 +169,11 @@ def session_key(hook_input: dict) -> str:
         or os.environ.get("CODEX_THREAD_ID")
         or "unknown-session"
     )
-    return re.sub(r"[^A-Za-z0-9._-]", "_", str(raw))[:128] or "unknown-session"
+    return str(raw)
+
+
+def session_key(hook_input: dict) -> str:
+    return re.sub(r"[^A-Za-z0-9._-]", "_", raw_session_id(hook_input))[:128] or "unknown-session"
 
 
 def workspace_dir(hook_input: dict) -> str | None:
@@ -183,13 +189,15 @@ def workspace_dir(hook_input: dict) -> str | None:
 # --- State -------------------------------------------------------------------
 
 
-def state_path(key: str) -> Path:
+def state_root() -> Path:
     root = os.environ.get("PR_WATCH_STATE_DIR")
     if root:
-        base = Path(root)
-    else:
-        base = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state") / "pr-watch"
-    return base / f"{key}.json"
+        return Path(root)
+    return Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state") / "pr-watch"
+
+
+def state_path(key: str) -> Path:
+    return state_root() / f"{key}.json"
 
 
 def load_state(path: Path) -> dict:
@@ -937,6 +945,129 @@ def summarize(prs: list[dict], state: dict) -> tuple[str, list[str]]:
     return message, notices
 
 
+# --- Relay client (optional Cloudflare Worker / GitHub App bridge) -----------
+
+RELAY_TIMEOUT_SECONDS = 3
+
+
+def relay_config() -> tuple[str | None, str | None]:
+    url = (os.environ.get("PR_WATCH_RELAY_URL") or "").strip().rstrip("/")
+    token = (os.environ.get("PR_WATCH_RELAY_TOKEN") or "").strip()
+    if not url or not token:
+        return None, None
+    return url, token
+
+
+def relay_request(method: str, path: str, payload: dict | None = None, timeout: float = RELAY_TIMEOUT_SECONDS):
+    url, token = relay_config()
+    if not url or not token:
+        return None
+    data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    headers = {"Authorization": f"Bearer {token}", "User-Agent": "pr-watch"}
+    if data is not None:
+        headers["Content-Type"] = "application/json"
+    req = urllib.request.Request(f"{url}{path}", data=data, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as response:
+            body = response.read().decode("utf-8", errors="replace")
+            return json.loads(body) if body else {}
+    except (OSError, ValueError) as error:
+        log(f"relay {method} {path} failed: {error}")
+        return None
+
+
+def relay_register(session_id: str, harness: str, state: dict, branch_target) -> None:
+    url, _ = relay_config()
+    if not url:
+        return
+    watched = state.get("prs") if isinstance(state.get("prs"), dict) else {}
+    prs = [
+        pr_url
+        for pr_url, seen in watched.items()
+        if isinstance(pr_url, str) and not (isinstance(seen, dict) and seen.get("closed_reported"))
+    ]
+    branches = []
+    if isinstance(branch_target, (list, tuple)) and len(branch_target) >= 3:
+        repo_owner, repo_name, branch = branch_target[0], branch_target[1], branch_target[2]
+        if repo_owner and repo_name and branch:
+            branches.append({"repo": f"{repo_owner}/{repo_name}", "branch": branch})
+        if len(branch_target) >= 4 and isinstance(branch_target[3], (list, tuple)) and len(branch_target[3]) == 2:
+            up_owner, up_name = branch_target[3]
+            if up_owner and up_name and branch:
+                branches.append({"repo": f"{up_owner}/{up_name}", "branch": branch})
+    if not prs and not branches:
+        return
+    relay_request(
+        "POST",
+        "/watch",
+        {"session_id": session_id, "harness": harness, "prs": prs, "branches": branches},
+    )
+
+
+def relay_ack(session_id: str, seq: int) -> None:
+    relay_request("POST", "/ack", {"session_id": session_id, "seq": seq})
+
+
+def relay_wait_sse(query: str, timeout: float) -> dict | None:
+    """Block on the relay's SSE /stream endpoint until one pr_watch event arrives or timeout elapses."""
+    url, token = relay_config()
+    if not url or not token:
+        return None
+    req = urllib.request.Request(
+        f"{url}/stream?{query}",
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Accept": "text/event-stream",
+            "User-Agent": "pr-watch",
+        },
+        method="GET",
+    )
+    deadline = time.monotonic() + max(1.0, timeout)
+    try:
+        with urllib.request.urlopen(req, timeout=max(1.0, timeout)) as response:
+            event_type = ""
+            data_lines: list[str] = []
+            while time.monotonic() < deadline:
+                raw_line = response.readline()
+                if not raw_line:
+                    return None
+                line = raw_line.decode("utf-8", errors="replace").rstrip("\r\n")
+                if not line:
+                    if data_lines:
+                        raw_data = "\n".join(data_lines)
+                        data_lines.clear()
+                        if event_type in ("", "pr_watch"):
+                            try:
+                                parsed = json.loads(raw_data)
+                                if isinstance(parsed, dict):
+                                    return parsed
+                            except ValueError:
+                                pass
+                    event_type = ""
+                    continue
+                if line.startswith(":"):
+                    continue
+                if line.startswith("event:"):
+                    event_type = line[len("event:") :].strip()
+                elif line.startswith("data:"):
+                    data_lines.append(line[len("data:") :].strip())
+    except (OSError, ValueError) as error:
+        log(f"relay SSE ({query}) ended: {error}")
+    return None
+
+
+def update_session_meta(state: dict, harness: str, conversation_id: str, cwd: str | None, host: str, branch_target, explicit) -> None:
+    state["meta"] = {
+        "harness": harness,
+        "conversation_id": conversation_id,
+        "cwd": cwd,
+        "host": host,
+        "branch_target": list(branch_target) if branch_target else None,
+        "explicit": [list(item) for item in explicit],
+        "updated_at": time.time(),
+    }
+
+
 # --- Main --------------------------------------------------------------------
 
 
@@ -944,6 +1075,8 @@ def main(argv: list[str]) -> int:
     if os.environ.get("PR_WATCH") == "0":
         return 0
     harness, event = parse_arguments(argv)
+    if event == "Sidecar":
+        return sidecar()
     hook_input = read_input()
     if event == "Stop":
         if hook_input.get("stop_hook_active") is True or hook_input.get("continuation_active") is True:
@@ -954,19 +1087,23 @@ def main(argv: list[str]) -> int:
 
     cwd = workspace_dir(hook_input)
     host, branch_target, explicit = watch_targets(cwd)
-    path = state_path(session_key(hook_input))
+    key = session_key(hook_input)
+    conv_id = raw_session_id(hook_input)
+    path = state_path(key)
     state = load_state(path)
     # A pull request watched earlier is still checked when the checkout has
     # moved on (detached HEAD or another branch after a merge).
     if not branch_target and not with_watched(state, host, explicit):
         return 0
     if event == "Rewake":
-        return rewake(path, host, branch_target, explicit)
+        return rewake(path, key, host, branch_target, explicit)
     explicit = with_watched(state, host, explicit)
     blocks = state.get("consecutive_blocks", 0) if isinstance(state.get("consecutive_blocks"), int) else 0
     if event == "Stop" and blocks >= MAX_CONSECUTIVE_BLOCKS:
         state["consecutive_blocks"] = 0
+        update_session_meta(state, harness, conv_id, cwd, host, branch_target, explicit)
         save_state(path, state)
+        relay_register(key, harness, state, branch_target)
         return 0
 
     # A watcher mid-check holds the lock; it will report what it finds, so a
@@ -980,10 +1117,22 @@ def main(argv: list[str]) -> int:
         if prs is None:
             return 0
         log(f"fetched {len(prs)} pull request(s) in {time.monotonic() - started:.1f}s")
-        return report(event, harness, path, prs, blocks)
+        return report(event, harness, key, conv_id, cwd, host, branch_target, explicit, path, prs, blocks)
 
 
-def report(event: str, harness: str, path: Path, prs: list[dict], blocks: int) -> int:
+def report(
+    event: str,
+    harness: str,
+    key: str,
+    conv_id: str,
+    cwd: str | None,
+    host: str,
+    branch_target,
+    explicit,
+    path: Path,
+    prs: list[dict],
+    blocks: int,
+) -> int:
     state = load_state(path)  # Again, under the lock: the watcher may have updated it.
     message, notices = summarize(prs, state)
     if event == "SessionStart":
@@ -997,7 +1146,9 @@ def report(event: str, harness: str, path: Path, prs: list[dict], blocks: int) -
         state["consecutive_blocks"] = 0
         if notices:
             emit_notice(harness, " ".join(notices))
+    update_session_meta(state, harness, conv_id, cwd, host, branch_target, explicit)
     save_state(path, state)
+    relay_register(key, harness, state, branch_target)
     return 0
 
 
@@ -1009,7 +1160,7 @@ def env_seconds(name: str, default: float) -> float:
     return value if value > 0 else default
 
 
-def rewake(path: Path, host: str, branch_target, explicit) -> int:
+def rewake(path: Path, session_id: str, host: str, branch_target, explicit) -> int:
     """Claude Code's background watcher: exit 2 with the summary on stderr when something new arrives."""
     if os.environ.get("PR_WATCH_REWAKE") == "0":
         return 0
@@ -1026,11 +1177,17 @@ def rewake(path: Path, host: str, branch_target, explicit) -> int:
     except OSError:
         return 0
     failures = 0
+    relay_url, _ = relay_config()
     while True:
         remaining = end - time.monotonic()
         if remaining <= 0:
             return 0
-        time.sleep(min(interval, remaining))
+        wait_budget = min(interval, remaining)
+        relay_event = None
+        if relay_url:
+            relay_event = relay_wait_sse(f"session_id={urllib.parse.quote(session_id)}", wait_budget)
+        else:
+            time.sleep(wait_budget)
         try:
             if watcher.read_text(encoding="utf-8") != token:
                 return 0  # A newer watcher took over.
@@ -1047,11 +1204,133 @@ def rewake(path: Path, host: str, branch_target, explicit) -> int:
             state = load_state(path)
             message, _ = summarize(prs, state)  # Reports a merge or close before giving up on it.
             save_state(path, state)
+        if relay_event and isinstance(relay_event.get("seq"), int):
+            relay_ack(session_id, relay_event["seq"])
         if message:
             print(message, file=sys.stderr)
             return 2
         if not any(pr.get("state") == "OPEN" and not pr.get("merged") for pr in prs):
             return 0  # Nothing left to watch.
+
+
+# --- Antigravity Desktop Sidecar ---------------------------------------------
+
+
+def run_agentapi(*args: str) -> bool:
+    binary = os.environ.get("PR_WATCH_AGENTAPI") or shutil.which("agentapi")
+    if not binary:
+        log("agentapi not found on PATH; cannot wake Antigravity conversation")
+        return False
+    try:
+        result = subprocess.run(
+            [binary, *args], capture_output=True, text=True, timeout=30, stdin=subprocess.DEVNULL
+        )
+        if result.returncode != 0:
+            log(f"agentapi {' '.join(args[:1])} failed ({result.returncode}): {result.stderr.strip()}")
+            return False
+        return True
+    except (OSError, subprocess.SubprocessError) as error:
+        log(f"agentapi error: {error}")
+        return False
+
+
+def active_antigravity_sessions(ttl_seconds: float) -> list[Path]:
+    root = state_root()
+    if not root.is_dir():
+        return []
+    cutoff = time.time() - ttl_seconds
+    sessions = []
+    for path in sorted(root.glob("*.json")):
+        state = load_state(path)
+        meta = state.get("meta")
+        if not isinstance(meta, dict) or meta.get("harness") != "antigravity":
+            continue
+        if float(meta.get("updated_at") or 0) < cutoff:
+            continue
+        conv_id = meta.get("conversation_id")
+        if not isinstance(conv_id, str) or not conv_id or conv_id == "unknown-session":
+            continue
+        sessions.append(path)
+    return sessions
+
+
+def check_session_and_notify(path: Path) -> bool:
+    """Check one Antigravity session's watched PRs and wake it via agentapi if anything is new."""
+    with state_lock(path, wait=LOCK_WAIT_SECONDS) as acquired:
+        if not acquired:
+            return False
+        state = load_state(path)
+        meta = state.get("meta")
+        if not isinstance(meta, dict) or meta.get("harness") != "antigravity":
+            return False
+        conv_id = meta.get("conversation_id")
+        if not isinstance(conv_id, str) or not conv_id or conv_id == "unknown-session":
+            return False
+        host = meta.get("host") if isinstance(meta.get("host"), str) and meta.get("host") else "github.com"
+        raw_branch = meta.get("branch_target")
+        branch_target = None
+        if isinstance(raw_branch, list) and len(raw_branch) >= 3:
+            raw_up = raw_branch[3] if len(raw_branch) >= 4 else None
+            upstream = tuple(raw_up) if isinstance(raw_up, list) and len(raw_up) == 2 else None
+            branch_target = (raw_branch[0], raw_branch[1], raw_branch[2], upstream)
+        raw_explicit = meta.get("explicit") if isinstance(meta.get("explicit"), list) else []
+        explicit = [
+            (item[0], item[1], int(item[2]))
+            for item in raw_explicit
+            if isinstance(item, list) and len(item) == 3
+        ]
+        explicit = with_watched(state, host, explicit)
+        if not branch_target and not explicit:
+            return False
+        prs = fetch_pull_requests(host, branch_target, explicit)
+        if prs is None:
+            return False
+        message, _ = summarize(prs, state)
+        save_state(path, state)
+    if message:
+        return run_agentapi("send-message", conv_id, message)
+    return False
+
+
+def sidecar() -> int:
+    """Long-running Antigravity sidecar: listens to relay SSE (or polls GitHub) and wakes conversations."""
+    interval = env_seconds("PR_WATCH_SIDECAR_INTERVAL", 120)
+    ttl_seconds = env_seconds("PR_WATCH_SIDECAR_TTL_SECONDS", 86400)
+    run_once = os.environ.get("PR_WATCH_SIDECAR_ONCE") == "1"
+    auto_new = os.environ.get("PR_WATCH_AUTO_NEW_CONVERSATION") == "1"
+    relay_url, _ = relay_config()
+
+    while True:
+        if relay_url:
+            query = "harness=antigravity" + ("&unclaimed=true" if auto_new else "")
+            event = relay_wait_sse(query, interval)
+            if event:
+                matched_ids = event.get("session_ids") if isinstance(event.get("session_ids"), list) else []
+                seq = event.get("seq") if isinstance(event.get("seq"), int) else None
+                for sid in matched_ids:
+                    if isinstance(sid, str) and sid:
+                        check_session_and_notify(state_path(sid))
+                        if seq is not None:
+                            relay_ack(sid, seq)
+                if event.get("unclaimed") and auto_new:
+                    pr_url = event.get("pr_url") or event.get("repo") or "pull request"
+                    summary = event.get("summary") or "New pull request activity arrived."
+                    run_agentapi(
+                        "new-conversation",
+                        f"PR watch relay received an event for {pr_url}:\n- {summary}\n\n"
+                        "Inspect the pull request, address the issue according to the repository's AGENTS.md, "
+                        "and stop without merging.",
+                    )
+            else:
+                for path in active_antigravity_sessions(ttl_seconds):
+                    check_session_and_notify(path)
+        else:
+            for path in active_antigravity_sessions(ttl_seconds):
+                check_session_and_notify(path)
+            if not run_once:
+                time.sleep(interval)
+        if run_once:
+            return 0
 
 
 if __name__ == "__main__":

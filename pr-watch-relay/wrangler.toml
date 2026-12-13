@@ -1,0 +1,12 @@
+name = "pr-watch-relay"
+main = "src/index.mjs"
+compatibility_date = "2026-01-01"
+
+[durable_objects]
+bindings = [
+  { name = "PR_WATCH_HUB", class_name = "PrWatchHub" }
+]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["PrWatchHub"]

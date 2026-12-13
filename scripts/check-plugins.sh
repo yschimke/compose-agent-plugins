@@ -34,3 +34,4 @@ python3 tests/update_skills_test.py
 node --test tests/opencode_plugin_test.mjs
 node --test tests/sidecar_simulator_bridge_test.mjs
 node --test tests/mcp_proxy_test.mjs
+node --test tests/pr_watch_relay_test.mjs

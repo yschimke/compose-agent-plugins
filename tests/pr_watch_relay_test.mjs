@@ -130,12 +130,11 @@ test("worker end-to-end: /watch, signed /webhook, /events, /ack, and /stream SSE
   const unauth = await worker.fetch(new Request("https://relay.test/events"), env);
   assert.equal(unauth.status, 401);
 
-  // Health & setup pages work without auth.
+  // Health works without auth; /setup is locked once GITHUB_WEBHOOK_SECRET is configured.
   const health = await worker.fetch(new Request("https://relay.test/health"), env);
   assert.equal(health.status, 200);
-  const setup = await worker.fetch(new Request("https://relay.test/setup"), env);
-  assert.equal(setup.status, 200);
-  assert.match(await setup.text(), /https:\/\/relay\.test\/webhook/);
+  const setupLocked = await worker.fetch(new Request("https://relay.test/setup"), env);
+  assert.equal(setupLocked.status, 404);
 
   // Register an Antigravity session watch.
   const watchRes = await worker.fetch(
@@ -236,4 +235,55 @@ test("worker end-to-end: /watch, signed /webhook, /events, /ack, and /stream SSE
     env,
   );
   assert.equal((await afterAck.json()).events.length, 0);
+});
+
+test("self-hosted /setup and /setup/done work only before GITHUB_WEBHOOK_SECRET is set", async () => {
+  const unconfiguredEnv = makeEnv({ webhookSecret: "", relayToken: "" });
+
+  const setupRes = await worker.fetch(new Request("https://alice-relay.workers.dev/setup"), unconfiguredEnv);
+  assert.equal(setupRes.status, 200);
+  const setupHtml = await setupRes.text();
+  assert.match(setupHtml, /https:\/\/alice-relay\.workers\.dev\/webhook/);
+  assert.match(setupHtml, /id="app-name"/);
+  assert.match(setupHtml, /id="org-name"/);
+
+  // Mock global fetch for GitHub's manifest conversion endpoint.
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    assert.equal(url, "https://api.github.com/app-manifests/abc123456789/conversions");
+    assert.equal(init.method, "POST");
+    return new Response(
+      JSON.stringify({
+        name: "alice-pr-watch",
+        html_url: "https://github.com/apps/alice-pr-watch",
+        webhook_secret: "whsec_generated_once",
+      }),
+      { status: 201, headers: { "content-type": "application/json" } },
+    );
+  };
+  try {
+    const doneRes = await worker.fetch(
+      new Request("https://alice-relay.workers.dev/setup/done?code=abc123456789"),
+      unconfiguredEnv,
+    );
+    assert.equal(doneRes.status, 200);
+    const doneHtml = await doneRes.text();
+    assert.match(doneHtml, /alice-pr-watch/);
+    assert.match(doneHtml, /whsec_generated_once/);
+    assert.match(doneHtml, /https:\/\/github\.com\/apps\/alice-pr-watch\/installations\/new/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+
+  // Once GITHUB_WEBHOOK_SECRET is set, both /setup and /setup/done return 404.
+  const configuredEnv = makeEnv({ webhookSecret: "whsec_real" });
+  assert.equal(
+    (await worker.fetch(new Request("https://alice-relay.workers.dev/setup"), configuredEnv)).status,
+    404,
+  );
+  assert.equal(
+    (await worker.fetch(new Request("https://alice-relay.workers.dev/setup/done?code=abc123456789"), configuredEnv))
+      .status,
+    404,
+  );
 });

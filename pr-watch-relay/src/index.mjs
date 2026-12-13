@@ -1,8 +1,9 @@
 /**
  * Cloudflare Worker entrypoint for pr-watch-relay.
  *
- * Receives signed GitHub App webhooks at POST /webhook, normalizes them, and
- * routes them to the PrWatchHub Durable Object for /events and /stream clients.
+ * Self-hosted per developer: receives signed webhooks from the developer's own
+ * private GitHub App at POST /webhook, normalizes them, and routes them to the
+ * PrWatchHub Durable Object for /events and /stream clients.
  */
 
 import {
@@ -18,6 +19,24 @@ function jsonResponse(body, status = 200) {
     status,
     headers: { "content-type": "application/json; charset=utf-8" },
   });
+}
+
+function htmlResponse(html, status = 200) {
+  return new Response(html, {
+    status,
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+    },
+  });
+}
+
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
 
 function isAuthorized(request, env) {
@@ -37,9 +56,9 @@ function hubStub(env) {
   return env.PR_WATCH_HUB.get(id);
 }
 
-function renderSetupPage(origin) {
-  const manifest = {
-    name: "PR Watch Relay",
+function buildManifest(origin, appName) {
+  return {
+    name: appName,
     url: origin,
     hook_attributes: {
       url: `${origin}/webhook`,
@@ -65,19 +84,74 @@ function renderSetupPage(origin) {
       "push",
     ],
   };
-  const escaped = JSON.stringify(manifest).replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+}
+
+function renderSetupPage(origin) {
+  const defaultManifest = JSON.stringify(buildManifest(origin, "my-pr-watch-relay"));
   return `<!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><title>PR Watch Relay — GitHub App Setup</title></head>
-<body style="font-family: system-ui, sans-serif; max-width: 640px; margin: 3rem auto; padding: 0 1rem;">
-  <h1>PR Watch Relay</h1>
-  <p>Click below to register a private GitHub App pointed at <code>${origin}/webhook</code>.</p>
-  <form action="https://github.com/settings/apps/new" method="post">
-    <input type="hidden" name="manifest" value="${escaped}">
-    <button type="submit" style="padding: 0.6rem 1.2rem; font-size: 1rem;">Create GitHub App</button>
+<head><meta charset="utf-8"><title>PR Watch Relay — Self-Hosted GitHub App Setup</title></head>
+<body style="font-family: system-ui, sans-serif; max-width: 680px; margin: 3rem auto; padding: 0 1rem; line-height: 1.5;">
+  <h1>PR Watch Relay — Self-Hosted Setup</h1>
+  <p>Register your own private GitHub App pointing at <code>${escapeHtml(origin)}/webhook</code>.
+  This page disables itself automatically once <code>GITHUB_WEBHOOK_SECRET</code> is set.</p>
+
+  <label for="app-name" style="display:block; margin-top: 1rem; font-weight: 600;">GitHub App name (must be unique on GitHub)</label>
+  <input id="app-name" type="text" value="my-pr-watch-relay" style="width: 100%; padding: 0.5rem; font-size: 1rem; box-sizing: border-box;">
+
+  <label for="org-name" style="display:block; margin-top: 1rem; font-weight: 600;">GitHub Organization (optional — leave blank for personal account)</label>
+  <input id="org-name" type="text" placeholder="e.g. my-org" style="width: 100%; padding: 0.5rem; font-size: 1rem; box-sizing: border-box;">
+
+  <form id="manifest-form" action="https://github.com/settings/apps/new" method="post" style="margin-top: 1.25rem;">
+    <input id="manifest-input" type="hidden" name="manifest" value="${escapeHtml(defaultManifest)}">
+    <button type="submit" style="padding: 0.65rem 1.25rem; font-size: 1rem; cursor: pointer;">Create Private GitHub App</button>
   </form>
-  <p>After creating the app, copy its webhook secret into <code>wrangler secret put GITHUB_WEBHOOK_SECRET</code>
-  and install the app on the repositories you want your agents to watch.</p>
+
+  <script>
+    const baseManifest = ${defaultManifest.replace(/</g, "\\u003c")};
+    const form = document.getElementById("manifest-form");
+    const appNameInput = document.getElementById("app-name");
+    const orgInput = document.getElementById("org-name");
+    const manifestInput = document.getElementById("manifest-input");
+    form.addEventListener("submit", () => {
+      const name = (appNameInput.value || "").trim() || "my-pr-watch-relay";
+      const org = (orgInput.value || "").trim();
+      manifestInput.value = JSON.stringify({ ...baseManifest, name });
+      form.action = org
+        ? "https://github.com/organizations/" + encodeURIComponent(org) + "/settings/apps/new"
+        : "https://github.com/settings/apps/new";
+    });
+  </script>
+</body>
+</html>`;
+}
+
+function renderSetupDonePage(appData, origin) {
+  const appUrl = appData?.html_url || "https://github.com/settings/apps";
+  const installUrl = appData?.html_url ? `${appData.html_url}/installations/new` : appUrl;
+  const webhookSecret = appData?.webhook_secret || "";
+  return `<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>PR Watch Relay — Finish Setup</title></head>
+<body style="font-family: system-ui, sans-serif; max-width: 680px; margin: 3rem auto; padding: 0 1rem; line-height: 1.5;">
+  <h1>GitHub App Created</h1>
+  <p>Your private GitHub App <strong>${escapeHtml(appData?.name || "")}</strong> is registered.
+  This secret is shown once and is <strong>not stored</strong> by the worker.</p>
+  <ol>
+    <li>Save the webhook secret to your Cloudflare Worker (this also locks <code>/setup</code>):
+      <pre style="background:#f4f4f5; padding:0.75rem; overflow-x:auto;">printf '%s' '${escapeHtml(webhookSecret)}' | npx wrangler secret put GITHUB_WEBHOOK_SECRET</pre>
+    </li>
+    <li>Generate and save your agent bearer token (if you haven't already):
+      <pre style="background:#f4f4f5; padding:0.75rem; overflow-x:auto;">openssl rand -hex 32 | npx wrangler secret put PR_WATCH_RELAY_TOKEN</pre>
+    </li>
+    <li>Install your app on the repositories you want to watch:
+      <a href="${escapeHtml(installUrl)}">${escapeHtml(installUrl)}</a>
+    </li>
+    <li>Configure your agents:
+      <pre style="background:#f4f4f5; padding:0.75rem; overflow-x:auto;">export PR_WATCH_RELAY_URL="${escapeHtml(origin)}"
+export PR_WATCH_RELAY_TOKEN="&lt;your token&gt;"</pre>
+    </li>
+  </ol>
 </body>
 </html>`;
 }
@@ -87,14 +161,41 @@ export default {
     const url = new URL(request.url);
 
     if (request.method === "GET" && url.pathname === "/health") {
-      return jsonResponse({ ok: true, service: "pr-watch-relay" });
+      return jsonResponse({
+        ok: true,
+        service: "pr-watch-relay",
+        configured: Boolean(env?.GITHUB_WEBHOOK_SECRET && env?.PR_WATCH_RELAY_TOKEN),
+      });
     }
 
     if (request.method === "GET" && url.pathname === "/setup") {
-      return new Response(renderSetupPage(url.origin), {
-        status: 200,
-        headers: { "content-type": "text/html; charset=utf-8" },
+      if (env?.GITHUB_WEBHOOK_SECRET) {
+        return jsonResponse({ error: "setup disabled: GITHUB_WEBHOOK_SECRET is already configured" }, 404);
+      }
+      return htmlResponse(renderSetupPage(url.origin));
+    }
+
+    if (request.method === "GET" && url.pathname === "/setup/done") {
+      if (env?.GITHUB_WEBHOOK_SECRET) {
+        return jsonResponse({ error: "setup disabled: GITHUB_WEBHOOK_SECRET is already configured" }, 404);
+      }
+      const code = url.searchParams.get("code") || "";
+      if (!/^[A-Za-z0-9_-]{8,128}$/.test(code)) {
+        return jsonResponse({ error: "missing or invalid manifest conversion code" }, 400);
+      }
+      const apiBase = (env?.GITHUB_API_URL || "https://api.github.com").replace(/\/+$/, "");
+      const convertRes = await fetch(`${apiBase}/app-manifests/${encodeURIComponent(code)}/conversions`, {
+        method: "POST",
+        headers: {
+          Accept: "application/vnd.github+json",
+          "User-Agent": "pr-watch-relay",
+        },
       });
+      if (!convertRes.ok) {
+        return jsonResponse({ error: "GitHub manifest conversion failed", status: convertRes.status }, 502);
+      }
+      const appData = await convertRes.json();
+      return htmlResponse(renderSetupDonePage(appData, url.origin));
     }
 
     if (request.method === "POST" && url.pathname === "/webhook") {

@@ -39,11 +39,14 @@ It needs `python3`, `git`, and either an authenticated `gh` or a `GH_TOKEN` /
 only for a GitHub `origin`; list a GitHub Enterprise or proxied host in
 `PR_WATCH_GITHUB_HOSTS`. `PR_WATCH=0` turns it off.
 
-For instant webhook-driven wakeups across hosts, deploy the optional GitHub
-App relay in `pr-watch-relay/` and set `PR_WATCH_RELAY_URL` and
-`PR_WATCH_RELAY_TOKEN`. Hooks then register watched pull requests with the
-relay and both the Claude Code watcher and Antigravity sidecar listen on its
-SSE `/stream` endpoint.
+For instant webhook-driven wakeups across hosts without trusting any shared
+server, self-deploy the optional Cloudflare Worker relay in
+[`pr-watch-relay/`](https://github.com/yschimke/compose-agent-plugins/tree/main/pr-watch-relay)
+to your own Cloudflare account with your own private GitHub App, then set
+`PR_WATCH_RELAY_URL` and `PR_WATCH_RELAY_TOKEN`. Hooks then register watched
+pull requests with your relay and both the Claude Code watcher and Antigravity
+sidecar listen on its SSE `/stream` endpoint. Without `PR_WATCH_RELAY_URL`,
+`pr-watch` talks only to GitHub.
 
 ## Data it sends
 

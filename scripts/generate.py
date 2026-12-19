@@ -309,8 +309,15 @@ def agent_home(plugin: dict[str, object]) -> str:
 def for_plugin(text: str, plugin_name: str) -> str:
     """A shared source's text as `plugin_name` ships it: its own `plugins/<name>/` paths and its own
     `sidecar://<plugin>/` links (a link names the plugin that carries the sidecar)."""
-    return text.replace(f"/plugins/{SOURCE_PLUGIN}/", f"/plugins/{plugin_name}/").replace(
-        f"sidecar://{SOURCE_PLUGIN}/", f"sidecar://{plugin_name}/"
+    sidecar_target = (
+        f"sidecar://{plugin_name}/{plugin_name}/"
+        if (SIDECAR_SOURCE_ROOT / plugin_name / "sidecar.json").is_file()
+        else f"sidecar://{plugin_name}/{SOURCE_PLUGIN}/"
+    )
+    return (
+        text.replace(f"/plugins/{SOURCE_PLUGIN}/", f"/plugins/{plugin_name}/")
+        .replace(f"sidecar://{SOURCE_PLUGIN}/{SOURCE_PLUGIN}/", sidecar_target)
+        .replace(f"sidecar://{SOURCE_PLUGIN}/", f"sidecar://{plugin_name}/")
     )
 
 

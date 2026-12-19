@@ -27,7 +27,10 @@
         "mcp",
         "serve"
       ],
-      "command": "compose-render"
+      "command": "compose-render",
+      "env": {
+        "COMPOSE_PREVIEW_MCP_EXCLUDE_TOOL_PREFIXES": "simulator_,android_simulator_"
+      }
     }
   },
   "name": "compose-render",

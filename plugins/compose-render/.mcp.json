@@ -10,7 +10,10 @@
         "mcp",
         "serve"
       ],
-      "command": "sh"
+      "command": "sh",
+      "env": {
+        "COMPOSE_PREVIEW_MCP_EXCLUDE_TOOL_PREFIXES": "simulator_,android_simulator_"
+      }
     }
   }
 }

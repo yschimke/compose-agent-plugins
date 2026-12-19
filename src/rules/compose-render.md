@@ -18,7 +18,7 @@ workflows themselves are in the `compose-preview` and `antigravity-viewer-card` 
 - **After editing Compose UI**, render an affected preview and look at the PNG before calling the
   change done (R1). If rendering fails, say so with the error. Never hand-build a mock of a render.
 - **Show it** with the `antigravity-viewer-card` skill: the `embed` line, a few bullets, no base64.
-- **Sidecar:** offer `[Compose Preview](sidecar://compose-preview/compose-preview/)` to open the
+- **Sidecar:** offer `[Compose Preview](sidecar://compose-render/compose-render/)` to open the
   Auxiliary Pane sidecar and browse every `@Preview` live.
 - **Running the whole app** is the `android-simulator` plugin's job, with its own
   `android-simulator` command; suggest it rather than driving the app from here.

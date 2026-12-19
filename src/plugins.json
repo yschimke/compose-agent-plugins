@@ -237,6 +237,9 @@
           ],
           "pathFallback": "$HOME/.local/bin",
           "proxyScript": "scripts/mcp-proxy.mjs",
+          "env": {
+            "COMPOSE_PREVIEW_MCP_EXCLUDE_TOOL_PREFIXES": "simulator_,android_simulator_"
+          },
           "eagerTools": [
             "render_preview"
           ]
@@ -286,7 +289,7 @@
         "compose-render-setup"
       ],
       "sidecars": [
-        "compose-preview"
+        "compose-render"
       ],
       "rules": "compose-render"
     },

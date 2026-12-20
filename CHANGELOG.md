@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.0](https://github.com/yschimke/compose-agent-plugins/compare/v0.22.0...v0.23.0) (2026-12-20)
+
+
+### Features
+
+* **pr-watch:** add Antigravity PreInvocation hook and dynamic child repo discovery ([#266](https://github.com/yschimke/compose-agent-plugins/issues/266)) ([35d7090](https://github.com/yschimke/compose-agent-plugins/commit/35d7090c6f74739ebb00411b81d06c5587d9ea39))
+
 ## [0.22.0](https://github.com/yschimke/compose-agent-plugins/compare/v0.21.0...v0.22.0) (2026-12-20)
 
 

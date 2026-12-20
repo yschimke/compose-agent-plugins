@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.21.0](https://github.com/yschimke/compose-agent-plugins/compare/v0.20.0...v0.21.0) (2026-12-20)
+
+
+### Features
+
+* **pr-watch:** support multi-project workspaces and periodic sidecar sweep ([#262](https://github.com/yschimke/compose-agent-plugins/issues/262)) ([0149f51](https://github.com/yschimke/compose-agent-plugins/commit/0149f51769312da453d03dc5ac94f040c26b779c))
+
+
+### Bug Fixes
+
+* vendor yschimke/skills at 2d8f8d3618c9 ([#244](https://github.com/yschimke/compose-agent-plugins/issues/244)) ([cd298bb](https://github.com/yschimke/compose-agent-plugins/commit/cd298bbc537df9a9713f384af06a75cb13253fc5))
+
 ## [0.20.0](https://github.com/yschimke/compose-agent-plugins/compare/v0.19.0...v0.20.0) (2026-12-20)
 
 

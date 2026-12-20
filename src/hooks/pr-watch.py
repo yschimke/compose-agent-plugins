@@ -124,12 +124,12 @@ def parse_arguments(argv: list[str]) -> tuple[str, str]:
             event = argument.split("=", 1)[1]
         else:
             raise SystemExit(0)
-    if harness not in ("claude", "codex", "antigravity") or event not in ("Stop", "SessionStart", "Rewake", "Sidecar"):
+    if harness not in ("claude", "codex", "antigravity") or event not in ("Stop", "SessionStart", "PreInvocation", "Rewake", "Sidecar"):
         raise SystemExit(0)
     if event == "Rewake" and harness != "claude":
         raise SystemExit(0)  # asyncRewake is a Claude Code hook.
-    if event == "Sidecar" and harness != "antigravity":
-        raise SystemExit(0)  # Sidecars run under the Antigravity Desktop App.
+    if event in ("PreInvocation", "Sidecar") and harness != "antigravity":
+        raise SystemExit(0)  # PreInvocation and Sidecar are Antigravity hooks.
     return harness, event
 
 
@@ -359,6 +359,79 @@ def normalize_branch_targets(branch_targets) -> list[tuple[str, str, str, tuple[
     return result
 
 
+SKIP_SCAN_DIRS = frozenset({
+    "node_modules",
+    "build",
+    "dist",
+    "target",
+    "__pycache__",
+    "venv",
+})
+MAX_SCAN_DEPTH = 2
+MAX_SCAN_ENTRIES_PER_DIR = 200
+MAX_DISCOVERED_REPOS = 50
+
+
+def discover_repo_dirs(dirs: list[str | None]) -> list[str | None]:
+    """Expand non-git workspace roots into child git checkouts up to depth 2.
+
+    Multi-repo environments (such as Antigravity Remote with cwd=/home/antigravity
+    and checkouts at /home/antigravity/<owner>/<repo>) pass a parent directory
+    that is not itself a git repository, and new repositories can be cloned or
+    attached mid-session. Scanning non-hidden subdirectories up to depth 2 finds
+    both initial and newly added checkouts without walking inside existing repos.
+    """
+    result: list[str | None] = []
+    seen: set[str] = set()
+    discovered = 0
+
+    def add_dir(path: str | None) -> None:
+        if path is None:
+            if not result:
+                result.append(None)
+            return
+        real = os.path.realpath(path)
+        if real in seen:
+            return
+        seen.add(real)
+        result.append(path)
+
+    for root in dirs:
+        add_dir(root)
+        if root is None or not os.path.isdir(root):
+            continue
+        if (Path(root) / ".git").exists() or git(root, "rev-parse", "--git-dir"):
+            continue
+        queue: list[tuple[str, int]] = [(root, 1)]
+        while queue and discovered < MAX_DISCOVERED_REPOS:
+            current, depth = queue.pop(0)
+            try:
+                with os.scandir(current) as it:
+                    entries = sorted(
+                        (e for e in it if not e.name.startswith(".") and e.name not in SKIP_SCAN_DIRS),
+                        key=lambda e: e.name,
+                    )
+            except OSError:
+                continue
+            for entry in entries[:MAX_SCAN_ENTRIES_PER_DIR]:
+                if discovered >= MAX_DISCOVERED_REPOS:
+                    break
+                try:
+                    if not entry.is_dir(follow_symlinks=False):
+                        continue
+                except OSError:
+                    continue
+                if (Path(entry.path) / ".git").exists():
+                    real = os.path.realpath(entry.path)
+                    if real not in seen:
+                        seen.add(real)
+                        result.append(entry.path)
+                        discovered += 1
+                elif depth < MAX_SCAN_DEPTH:
+                    queue.append((entry.path, depth + 1))
+    return result
+
+
 def watch_targets(cwds: str | list[str] | None):
     """The GitHub host, the current branches, and the explicit (owner, name, number) URLs.
 
@@ -371,7 +444,8 @@ def watch_targets(cwds: str | list[str] | None):
     of a GitHub remote named `upstream` that differs from it, or None. In a fork
     checkout the pull request lives in upstream while its head stays on origin.
     """
-    dirs: list[str | None] = [cwds] if isinstance(cwds, str) else (list(cwds) if cwds else [None])
+    raw_dirs: list[str | None] = [cwds] if isinstance(cwds, str) else (list(cwds) if cwds else [None])
+    dirs = discover_repo_dirs(raw_dirs)
     host: str | None = None
     branch_targets: list[tuple[str, str, str, tuple[str, str] | None]] = []
     seen_branches: set[tuple[str, str, str]] = set()
@@ -1134,7 +1208,11 @@ def main(argv: list[str]) -> int:
     if event == "Sidecar":
         return sidecar()
     hook_input = read_input()
-    if event == "Stop":
+    if event == "PreInvocation":
+        invocation_num = hook_input.get("invocationNum")
+        if invocation_num is not None and invocation_num != 0:
+            return 0
+    elif event == "Stop":
         if (
             hook_input.get("stop_hook_active") is True
             or hook_input.get("continuationActive") is True
@@ -1195,7 +1273,7 @@ def report(
 ) -> int:
     state = load_state(path)  # Again, under the lock: the watcher may have updated it.
     message, notices = summarize(prs, state)
-    if event == "SessionStart":
+    if event in ("SessionStart", "PreInvocation"):
         if message:
             emit_session_context(harness, message)
         state["consecutive_blocks"] = 0
@@ -1367,12 +1445,14 @@ def check_session_and_notify(
             raw_targets = [raw_branch] if isinstance(raw_branch, list) else []
         branch_targets = []
         branch_keys: list[tuple[str, str, str, str]] = []
+        seen_bkeys: set[tuple[str, str, str, str]] = set()
         for raw_branch in raw_targets:
             if isinstance(raw_branch, list) and len(raw_branch) >= 3:
                 raw_up = raw_branch[3] if len(raw_branch) >= 4 else None
                 upstream = tuple(raw_up) if isinstance(raw_up, list) and len(raw_up) == 2 else None
                 bkey = (host.lower(), str(raw_branch[0]).lower(), str(raw_branch[1]).lower(), str(raw_branch[2]))
-                if claimed_branches is None or bkey not in claimed_branches:
+                if bkey not in seen_bkeys and (claimed_branches is None or bkey not in claimed_branches):
+                    seen_bkeys.add(bkey)
                     branch_targets.append((raw_branch[0], raw_branch[1], raw_branch[2], upstream))
                     branch_keys.append(bkey)
         raw_explicit = meta.get("explicit") if isinstance(meta.get("explicit"), list) else []
@@ -1381,6 +1461,25 @@ def check_session_and_notify(
             for item in raw_explicit
             if isinstance(item, list) and len(item) == 3
         ]
+        # Re-scan recorded workspace roots so repos cloned or attached mid-session
+        # are picked up without waiting for another hook turn.
+        meta_cwds = meta.get("cwds")
+        if not isinstance(meta_cwds, list) or not meta_cwds:
+            raw_cwd = meta.get("cwd")
+            meta_cwds = [raw_cwd] if isinstance(raw_cwd, str) and raw_cwd else []
+        live_cwds = [c for c in meta_cwds if isinstance(c, str) and os.path.isdir(c)]
+        if live_cwds:
+            live_host, live_branches, live_explicit = watch_targets(live_cwds)
+            if live_host.lower() == host.lower():
+                for owner, name, branch, upstream in live_branches:
+                    bkey = (host.lower(), owner.lower(), name.lower(), branch)
+                    if bkey not in seen_bkeys and (claimed_branches is None or bkey not in claimed_branches):
+                        seen_bkeys.add(bkey)
+                        branch_targets.append((owner, name, branch, upstream))
+                        branch_keys.append(bkey)
+                for item in live_explicit:
+                    if item not in explicit:
+                        explicit.append(item)
         explicit = with_watched(state, host, explicit)
         if claimed_prs is not None:
             explicit = [

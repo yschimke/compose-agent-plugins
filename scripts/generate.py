@@ -49,7 +49,7 @@ HOOK_MANIFESTS = {"claude": "hooks/hooks.json", "codex": "hooks/codex-hooks.json
 # with cwd set to the plugin folder, so "./scripts/<script>" is portable across
 # installed copies and local agy plugin validate runs.
 ANTIGRAVITY_HOOK_MANIFEST = "hooks.json"
-ANTIGRAVITY_HOOK_EVENTS = ("SessionStart", "Stop")
+ANTIGRAVITY_HOOK_EVENTS = ("SessionStart", "PreInvocation", "Stop")
 # A hook entry may name the harnesses it is for ("harnesses"); without one it is
 # for all of them. "asyncRewake" is a Claude Code field (a background hook that
 # wakes an idle session on exit 2), so an entry using it must be Claude-only.

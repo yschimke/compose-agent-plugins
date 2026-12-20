@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT / "plugins" / "pr-watch" / "scripts"
 STOP = PLUGIN / "pr-watch.py"
 SESSION_START = PLUGIN / "pr-watch-session-start.sh"
+PRE_INVOCATION = PLUGIN / "pr-watch-pre-invocation.sh"
 REWAKE = PLUGIN / "pr-watch-rewake.sh"
 sys.dont_write_bytecode = True  # Importing the hook must not leave __pycache__ in the plugin.
 
@@ -104,7 +105,12 @@ class PrWatchTest(unittest.TestCase):
 
     def run_hook(self, harness="codex", event="Stop", payload=None, **env) -> dict | None:
         payload = {"session_id": "s1", "cwd": str(self.workspace), **(payload or {})}
-        script = [str(SESSION_START)] if event == "SessionStart" else [sys.executable, str(STOP)]
+        if event == "SessionStart":
+            script = [str(SESSION_START)]
+        elif event == "PreInvocation":
+            script = [str(PRE_INVOCATION)]
+        else:
+            script = [sys.executable, str(STOP)]
         result = subprocess.run(
             [*script, f"--harness={harness}"],
             input=json.dumps(payload),
@@ -1146,6 +1152,189 @@ class PrWatchTest(unittest.TestCase):
         self.assertEqual(len(calls), 1)
         self.assertEqual(calls[0][1], "conv-multi-sc")
         self.assertIn("beta-lint", calls[0][2])
+
+    def test_antigravity_pre_invocation_runs_only_on_first_invocation(self) -> None:
+        self.respond([pull_request()])
+        # Mid-turn model calls (invocationNum > 0) must be a fast no-op with no API call.
+        self.assertIsNone(
+            self.run_hook(
+                harness="antigravity",
+                event="PreInvocation",
+                payload={"session_id": None, "conversationId": "conv-pre", "invocationNum": 1},
+            )
+        )
+        self.assertFalse(self.calls.exists(), "PreInvocation with invocationNum=1 must not call gh")
+
+        # Turn start (invocationNum == 0) injects PR activity via injectSteps.
+        out = self.run_hook(
+            harness="antigravity",
+            event="PreInvocation",
+            payload={"session_id": None, "conversationId": "conv-pre", "invocationNum": 0},
+        )
+        self.assertIsNotNone(out)
+        self.assertIn("injectSteps", out)
+        msg = out["injectSteps"][0]["systemMessage"]["systemMessage"]
+        self.assertIn("https://github.com/acme/app/pull/7", msg)
+        self.assertIn("build (failure)", msg)
+
+        # Next turn with no new activity stays silent.
+        self.assertIsNone(
+            self.run_hook(
+                harness="antigravity",
+                event="PreInvocation",
+                payload={"session_id": None, "conversationId": "conv-pre", "invocationNum": 0},
+            )
+        )
+
+    def test_discovers_child_repos_and_evolves_when_repos_added_mid_session(self) -> None:
+        home = self.root / "remote-home"
+        org = home / "acme"
+        org.mkdir(parents=True)
+        # Hidden dir with a repo must be ignored.
+        hidden = home / ".cache" / "hidden-repo"
+        hidden.mkdir(parents=True)
+        subprocess.run(["git", "-C", str(hidden), "init", "--quiet", "-b", "agent/hidden"], check=True)
+        subprocess.run(["git", "-C", str(hidden), "remote", "add", "origin", "https://github.com/acme/hidden.git"], check=True)
+
+        # Initial repo at depth 2: remote-home/acme/alpha
+        repo_a = org / "alpha"
+        repo_a.mkdir()
+        subprocess.run(["git", "-C", str(repo_a), "init", "--quiet", "-b", "agent/alpha"], check=True)
+        subprocess.run(["git", "-C", str(repo_a), "remote", "add", "origin", "https://github.com/acme/alpha.git"], check=True)
+
+        clean_a = {
+            **self._clean_pr(),
+            "number": 11,
+            "url": "https://github.com/acme/alpha/pull/11",
+            "headRefName": "agent/alpha",
+            "headRepository": {"nameWithOwner": "acme/alpha"},
+            "baseRepository": {"nameWithOwner": "acme/alpha"},
+        }
+        self.response.write_text(json.dumps({"data": {"branch": {"pullRequests": {"nodes": [clean_a]}}}}))
+
+        # Only cwd=home (not a git repo) is passed — depth-2 scan discovers alpha, ignores .cache.
+        self.assertIsNone(
+            self.run_hook(
+                harness="antigravity",
+                event="PreInvocation",
+                payload={
+                    "session_id": None,
+                    "conversationId": "conv-evolve",
+                    "cwd": str(home),
+                    "workspacePaths": [str(home)],
+                    "invocationNum": 0,
+                },
+            )
+        )
+        state = json.loads((self.root / "state" / "conv-evolve.json").read_text(encoding="utf-8"))
+        self.assertEqual(state["meta"]["cwds"], [str(home)])
+        self.assertEqual([t[:3] for t in state["meta"]["branch_targets"]], [["acme", "alpha", "agent/alpha"]])
+
+        # Mid-session: a new repo beta is cloned under remote-home/acme/beta with a failing PR.
+        repo_b = org / "beta"
+        repo_b.mkdir()
+        subprocess.run(["git", "-C", str(repo_b), "init", "--quiet", "-b", "agent/beta"], check=True)
+        subprocess.run(["git", "-C", str(repo_b), "remote", "add", "origin", "https://github.com/acme/beta.git"], check=True)
+
+        failing_b = {
+            **self._clean_pr(
+                checks=[{"__typename": "CheckRun", "name": "beta-build", "status": "COMPLETED", "conclusion": "FAILURE", "detailsUrl": ""}]
+            ),
+            "number": 22,
+            "url": "https://github.com/acme/beta/pull/22",
+            "headRefName": "agent/beta",
+            "headRepository": {"nameWithOwner": "acme/beta"},
+            "baseRepository": {"nameWithOwner": "acme/beta"},
+        }
+        self.response.write_text(
+            json.dumps(
+                {
+                    "data": {
+                        "branch": {"pullRequests": {"nodes": [clean_a]}},
+                        "branch1": {"pullRequests": {"nodes": [failing_b]}},
+                    }
+                }
+            )
+        )
+        out = self.run_hook(
+            harness="antigravity",
+            event="PreInvocation",
+            payload={
+                "session_id": None,
+                "conversationId": "conv-evolve",
+                "cwd": str(home),
+                "workspacePaths": [str(home)],
+                "invocationNum": 0,
+            },
+        )
+        self.assertIsNotNone(out)
+        msg = out["injectSteps"][0]["systemMessage"]["systemMessage"]
+        self.assertIn("https://github.com/acme/beta/pull/22", msg)
+        self.assertIn("beta-build", msg)
+
+    def test_antigravity_sidecar_discovers_repo_added_mid_session(self) -> None:
+        home = self.root / "sidecar-evolve-home"
+        org = home / "acme"
+        org.mkdir(parents=True)
+        repo_a = org / "alpha"
+        repo_a.mkdir()
+        subprocess.run(["git", "-C", str(repo_a), "init", "--quiet", "-b", "agent/alpha"], check=True)
+        subprocess.run(["git", "-C", str(repo_a), "remote", "add", "origin", "https://github.com/acme/alpha.git"], check=True)
+
+        clean_a = {
+            **self._clean_pr(),
+            "number": 11,
+            "url": "https://github.com/acme/alpha/pull/11",
+            "headRefName": "agent/alpha",
+            "headRepository": {"nameWithOwner": "acme/alpha"},
+            "baseRepository": {"nameWithOwner": "acme/alpha"},
+        }
+        self.response.write_text(json.dumps({"data": {"branch": {"pullRequests": {"nodes": [clean_a]}}}}))
+        self.assertIsNone(
+            self.run_hook(
+                harness="antigravity",
+                payload={
+                    "session_id": None,
+                    "conversationId": "conv-sc-evolve",
+                    "cwd": str(home),
+                    "workspacePaths": [str(home)],
+                },
+            )
+        )
+
+        # Clone a second repo while idle; sidecar should discover it from meta.cwds.
+        repo_b = org / "beta"
+        repo_b.mkdir()
+        subprocess.run(["git", "-C", str(repo_b), "init", "--quiet", "-b", "agent/beta"], check=True)
+        subprocess.run(["git", "-C", str(repo_b), "remote", "add", "origin", "https://github.com/acme/beta.git"], check=True)
+
+        failing_b = {
+            **self._clean_pr(
+                checks=[{"__typename": "CheckRun", "name": "beta-ci", "status": "COMPLETED", "conclusion": "FAILURE", "detailsUrl": ""}]
+            ),
+            "number": 22,
+            "url": "https://github.com/acme/beta/pull/22",
+            "headRefName": "agent/beta",
+            "headRepository": {"nameWithOwner": "acme/beta"},
+            "baseRepository": {"nameWithOwner": "acme/beta"},
+        }
+        self.response.write_text(
+            json.dumps(
+                {
+                    "data": {
+                        "branch": {"pullRequests": {"nodes": [clean_a]}},
+                        "branch1": {"pullRequests": {"nodes": [failing_b]}},
+                    }
+                }
+            )
+        )
+        agentapi, agentapi_log = self._make_fake_agentapi()
+        res = self._run_sidecar(PR_WATCH_AGENTAPI=str(agentapi))
+        self.assertEqual(res.returncode, 0)
+        calls = [json.loads(line) for line in agentapi_log.read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0][1], "conv-sc-evolve")
+        self.assertIn("beta-ci", calls[0][2])
 
 
 if __name__ == "__main__":

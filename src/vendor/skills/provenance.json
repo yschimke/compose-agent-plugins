@@ -1,6 +1,6 @@
 {
   "$comment": "Written by scripts/update-skills.py. Do not edit the vendored skills; scripts/check_generated.py checks them against this file.",
-  "commit": "2843e8ff2aa9e77e5eafca44a36f4c9e888fc97e",
+  "commit": "2d8f8d3618c986452a4491986050bd180e5b7afb",
   "files": {
     "android-simulator/SKILL.md": {
       "mode": "100644",
@@ -40,7 +40,7 @@
     },
     "compose-catalog/SKILL.md": {
       "mode": "100644",
-      "sha256": "a96a6defb9cd11b4833c62c6004b7d2dd8f32345cefd4dfd10423d333f4d4256"
+      "sha256": "e32ed1cca39976fe1509f9dfcfd06eb4e170d9d65a0f26397644e7fd70ff7c2d"
     },
     "compose-catalog/references/catalog-mcp.md": {
       "mode": "100644",
@@ -192,11 +192,11 @@
     },
     "compose-ui-builder/SKILL.md": {
       "mode": "100644",
-      "sha256": "9082b9c2fd55248ff8c8eeda247261a739d46774ea73d2b0eb6739857b297454"
+      "sha256": "ab3c4b5f3afca89b38057a290bb0ae8cfb72eb2ecea5ddcd468bf2e24862be74"
     },
     "compose-ui-builder/references/access-and-editing.md": {
       "mode": "100644",
-      "sha256": "6870f8a5f865155ceaed2f8c317971cd4b3cdab48c5a32c39ce5b65f6d272425"
+      "sha256": "e942e157d8002ffcb1b32f2763f821d8623518277e9c54f0c97d6e6272d82c1e"
     },
     "compose-ui-builder/references/collaboration.md": {
       "mode": "100644",
@@ -235,7 +235,7 @@
       "sha256": "9f2a8f7cbeaeffd327fc2e29178b821fa5d5a7b82787824e59deb107df6750fb"
     }
   },
-  "ref": "HEAD",
+  "ref": "main",
   "repository": "https://github.com/yschimke/skills",
   "skills": [
     "android-simulator",

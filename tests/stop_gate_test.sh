@@ -250,6 +250,15 @@ grep -q '^show --json$' "$log" || fail 'Antigravity: workspacePaths must locate 
 
 reset_fake
 FAKE_SHOW_JSON="$data/show-render-failed.json" FAKE_SHOW_STATUS=2
+expect_output 'Antigravity continuationActive allows the stop' '' \
+  "$(
+    printf '{"conversationId":"conv-cont-camel","workspacePaths":["%s"],"terminationReason":"NO_TOOL_CALL","continuationActive":true}' "$workspace" |
+      (cd / && TMPDIR="$temporary_root/tmp" "$gate" --harness=antigravity)
+  )"
+expect_no_cli 'Antigravity continuationActive'
+
+reset_fake
+FAKE_SHOW_JSON="$data/show-render-failed.json" FAKE_SHOW_STATUS=2
 expect_output 'Antigravity continuation_active allows the stop' '' \
   "$(
     printf '{"conversationId":"conv-cont","workspacePaths":["%s"],"terminationReason":"NO_TOOL_CALL","continuation_active":true}' "$workspace" |

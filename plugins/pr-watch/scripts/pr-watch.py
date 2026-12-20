@@ -1135,7 +1135,11 @@ def main(argv: list[str]) -> int:
         return sidecar()
     hook_input = read_input()
     if event == "Stop":
-        if hook_input.get("stop_hook_active") is True or hook_input.get("continuation_active") is True:
+        if (
+            hook_input.get("stop_hook_active") is True
+            or hook_input.get("continuationActive") is True
+            or hook_input.get("continuation_active") is True
+        ):
             return 0
         reason = hook_input.get("terminationReason")
         if reason and reason != "NO_TOOL_CALL":

@@ -80,7 +80,8 @@ its harness explicitly:
   (timeout 10 s, emitting `injectSteps` when setup or design status needs attention)
   and `./scripts/stop-gate.sh --harness=antigravity` on `Stop` (timeout 360 s,
   emitting `{"decision":"continue","reason":…}`). Its Stop gate honors
-  `continuation_active` (Antigravity CLI v1.5.6+), ignores non-normal
+  `continuationActive` (Antigravity protojson camelCase; `continuation_active`
+  also accepted), ignores non-normal
   `terminationReason` values (`USER_CANCELED`, `ERROR`, `MAX_INVOCATIONS`, etc.),
   and keys its two-turn consecutive-block cap by `conversationId`. The gate
   finds the checkout from `cwd` (v1.5.4+) or the first `workspacePaths` entry.
@@ -172,7 +173,7 @@ there is a new item. It never blocks for checks still running (Claude Code and
 Codex get a non-blocking notice), and it lets the agent stop:
 
 - when a Stop hook already continued this turn (`stop_hook_active`,
-  `continuation_active`) or Antigravity's `terminationReason` is not
+  `continuationActive` / `continuation_active`) or Antigravity's `terminationReason` is not
   `NO_TOOL_CALL`;
 - after three consecutive blocked turns in a session;
 - when `PR_WATCH=0`, or `python3`, `git`, credentials or the network are

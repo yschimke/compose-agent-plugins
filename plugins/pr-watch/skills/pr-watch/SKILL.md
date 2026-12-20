@@ -15,11 +15,13 @@ after you stop and wakes you with the same summary when something new
 arrives. In Antigravity Desktop, the `pr-watch` sidecar runs in the
 background and wakes idle conversations via `agentapi send-message` (with a
 periodic sweep at least every `PR_WATCH_SIDECAR_SWEEP_INTERVAL` seconds,
-default 3600). In Antigravity Remote, where the VM pauses while idle, use a
-recurring scheduled trigger (`create_trigger` with `cron_expression: "0 * * * *"`,
-`resume_current_conversation: true`, `skip_if_still_running: true`) if you
-want an hourly sweep while waiting on CI, and delete it once the PRs merge or
-close. When `PR_WATCH_RELAY_URL` and `PR_WATCH_RELAY_TOKEN` point at a
+default 3600). In Antigravity Remote, where the VM pauses while idle (no background sidecar) and
+synchronous Stop hooks finish before CI completes, use `create_trigger` with
+`resume_current_conversation: true` when actively driving a pull request — e.g. a
+`one_off` trigger ~5 minutes after pushing to catch early build failures, or a
+recurring `cron` trigger (`*/15 * * * *` or `0 * * * *`) with
+`skip_if_still_running: true` — and delete it once the PRs merge or close. When
+`PR_WATCH_RELAY_URL` and `PR_WATCH_RELAY_TOKEN` point at a
 deployed `pr-watch-relay` GitHub App worker, hooks register your watched pull
 requests and both the Claude Code watcher and Antigravity sidecar wake
 immediately on GitHub webhooks over SSE instead of waiting for the next poll.

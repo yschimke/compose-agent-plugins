@@ -156,6 +156,7 @@ class PrWatchTest(unittest.TestCase):
 
     def test_loop_guards(self) -> None:
         self.assertIsNone(self.run_hook(payload={"stop_hook_active": True}))
+        self.assertIsNone(self.run_hook(harness="antigravity", payload={"continuationActive": True}))
         self.assertIsNone(self.run_hook(harness="antigravity", payload={"continuation_active": True}))
         self.assertFalse(self.calls.exists())
         self.assertIsNone(self.run_hook(PR_WATCH="0"))

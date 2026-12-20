@@ -735,6 +735,7 @@ class PrWatchTest(unittest.TestCase):
             **self.env,
             "PR_WATCH_SIDECAR_ONCE": "1",
             "PR_WATCH_SIDECAR_INTERVAL": "2",
+            "PR_WATCH_SIDECAR_COOLDOWN_SECONDS": "0",
             **extra_env,
         }
         return subprocess.run(
@@ -942,6 +943,66 @@ class PrWatchTest(unittest.TestCase):
         calls = [json.loads(line) for line in agentapi_log.read_text(encoding="utf-8").splitlines()]
         self.assertEqual(len(calls), 1, "only one conversation should be notified for the shared PR")
         self.assertEqual(calls[0][1], "conv-newest")
+
+    def test_antigravity_sidecar_skips_draft_prs_by_default(self) -> None:
+        agentapi, agentapi_log = self._make_fake_agentapi()
+        self.respond([self._clean_pr()])
+        self.assertIsNone(
+            self.run_hook(
+                harness="antigravity",
+                payload={"session_id": None, "conversationId": "conv-draft", "cwd": str(self.workspace)},
+            )
+        )
+        # Failing CI on a draft PR is skipped by default.
+        draft_fail = {
+            **self._clean_pr(
+                checks=[{"__typename": "CheckRun", "name": "build", "status": "COMPLETED", "conclusion": "FAILURE", "detailsUrl": ""}]
+            ),
+            "isDraft": True,
+        }
+        self.respond([draft_fail])
+        self.assertEqual(self._run_sidecar(PR_WATCH_AGENTAPI=str(agentapi)).returncode, 0)
+        self.assertFalse(agentapi_log.exists(), "draft PR should not trigger a sidecar wakeup by default")
+
+        # Once marked ready for review (isDraft=False), the failure is reported.
+        self.respond([{**draft_fail, "isDraft": False}])
+        self.assertEqual(self._run_sidecar(PR_WATCH_AGENTAPI=str(agentapi)).returncode, 0)
+        calls = [json.loads(line) for line in agentapi_log.read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0][1], "conv-draft")
+
+    def test_antigravity_sidecar_respects_activity_cooldown(self) -> None:
+        agentapi, agentapi_log = self._make_fake_agentapi()
+        self.respond([self._clean_pr()])
+        # Older session stopped long ago; newer session just stopped.
+        self.assertIsNone(
+            self.run_hook(
+                harness="antigravity",
+                payload={"session_id": None, "conversationId": "conv-stale", "cwd": str(self.workspace)},
+            )
+        )
+        stale_path = self.root / "state" / "conv-stale.json"
+        stale_state = json.loads(stale_path.read_text(encoding="utf-8"))
+        stale_state["meta"]["updated_at"] = time.time() - 600
+        stale_path.write_text(json.dumps(stale_state), encoding="utf-8")
+
+        self.assertIsNone(
+            self.run_hook(
+                harness="antigravity",
+                payload={"session_id": None, "conversationId": "conv-recent", "cwd": str(self.workspace)},
+            )
+        )
+        self.respond(
+            [
+                self._clean_pr(
+                    checks=[{"__typename": "CheckRun", "name": "test", "status": "COMPLETED", "conclusion": "FAILURE", "detailsUrl": ""}]
+                )
+            ]
+        )
+        # With default 60s cooldown, neither conv-recent (in cooldown) nor conv-stale (superseded) is woken.
+        res = self._run_sidecar(PR_WATCH_AGENTAPI=str(agentapi), PR_WATCH_SIDECAR_COOLDOWN_SECONDS="60")
+        self.assertEqual(res.returncode, 0)
+        self.assertFalse(agentapi_log.exists(), "cooldown must suppress wakeups without falling back to an older session")
 
 
 if __name__ == "__main__":

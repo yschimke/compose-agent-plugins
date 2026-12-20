@@ -202,10 +202,14 @@ subscribe to pull request events, unless `PR_WATCH_REWAKE=1`;
 **Background sidecar (Antigravity Desktop).** The `pr-watch` plugin also ships
 an Antigravity sidecar (`sidecars/pr-watch/sidecar.json`) running
 `scripts/pr-watch.py --harness=antigravity --event=Sidecar`. It watches active
-Antigravity sessions recorded under `~/.local/state/pr-watch/` and wakes idle
-conversations via `agentapi send-message <conversationId> <summary>` when new
-review comments, CI failures, or merge conflicts arrive (sharing the same
-per-session file lock as the Stop and SessionStart hooks).
+Antigravity sessions recorded under `~/.local/state/pr-watch/` and wakes only
+the most recently active conversation owning each PR or branch via
+`agentapi send-message <conversationId> <summary>` when new review comments,
+CI failures, or merge conflicts arrive (sharing the same per-session file lock
+as the Stop and SessionStart hooks). To stay unobtrusive, the sidecar skips
+draft PRs by default (`PR_WATCH_SIDECAR_SKIP_DRAFTS=0` enables them) and waits
+`PR_WATCH_SIDECAR_COOLDOWN_SECONDS` (default 60) after a session's last hook
+run before waking it.
 
 **Optional self-hosted GitHub App relay.** By default `pr-watch` talks only to
 GitHub. For instant webhook-driven wakeups instead of 2-minute polling, each

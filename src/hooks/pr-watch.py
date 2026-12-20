@@ -176,14 +176,32 @@ def session_key(hook_input: dict) -> str:
     return re.sub(r"[^A-Za-z0-9._-]", "_", raw_session_id(hook_input))[:128] or "unknown-session"
 
 
-def workspace_dir(hook_input: dict) -> str | None:
+def workspace_dirs(hook_input: dict) -> list[str]:
+    candidates: list[str] = []
     cwd = hook_input.get("cwd")
-    if not isinstance(cwd, str) or not cwd:
-        paths = hook_input.get("workspacePaths")
-        cwd = paths[0] if isinstance(paths, list) and paths and isinstance(paths[0], str) else None
-        if cwd and cwd.startswith("file://"):
-            cwd = cwd[len("file://") :]
-    return cwd if cwd and os.path.isdir(cwd) else None
+    if isinstance(cwd, str) and cwd:
+        candidates.append(cwd)
+    paths = hook_input.get("workspacePaths")
+    if isinstance(paths, list):
+        for item in paths:
+            if isinstance(item, str) and item:
+                candidates.append(item[len("file://") :] if item.startswith("file://") else item)
+    dirs: list[str] = []
+    seen: set[str] = set()
+    for candidate in candidates:
+        if not os.path.isdir(candidate):
+            continue
+        real = os.path.realpath(candidate)
+        if real in seen:
+            continue
+        seen.add(real)
+        dirs.append(candidate)
+    return dirs
+
+
+def workspace_dir(hook_input: dict) -> str | None:
+    dirs = workspace_dirs(hook_input)
+    return dirs[0] if dirs else None
 
 
 # --- State -------------------------------------------------------------------
@@ -327,40 +345,67 @@ def with_watched(state: dict, host: str, explicit: list[tuple[str, str, int]]) -
     return targets
 
 
-def watch_targets(cwd: str | None):
-    """The GitHub host, the current branch, and the explicit (owner, name, number) URLs.
+def normalize_branch_targets(branch_targets) -> list[tuple[str, str, str, tuple[str, str] | None]]:
+    if not branch_targets:
+        return []
+    if isinstance(branch_targets, tuple) and len(branch_targets) == 4 and isinstance(branch_targets[0], str):
+        return [branch_targets]
+    result = []
+    for item in branch_targets:
+        if isinstance(item, (list, tuple)) and len(item) >= 3 and isinstance(item[0], str):
+            raw_up = item[3] if len(item) >= 4 else None
+            upstream = (str(raw_up[0]), str(raw_up[1])) if isinstance(raw_up, (list, tuple)) and len(raw_up) == 2 else None
+            result.append((item[0], item[1], item[2], upstream))
+    return result
 
-    One run talks to one GitHub host: origin's, or else the first listed URL's.
-    An upstream remote or listed URL on another host is left out.
 
-    The branch target is (owner, name, branch, upstream): owner/name is the
+def watch_targets(cwds: str | list[str] | None):
+    """The GitHub host, the current branches, and the explicit (owner, name, number) URLs.
+
+    One run talks to one GitHub host: the first GitHub origin's, or else the
+    first listed URL's. An upstream remote, repository, or listed URL on
+    another host is left out.
+
+    Each branch target is (owner, name, branch, upstream): owner/name is the
     GitHub `origin`, where the branch lives, and upstream is the (owner, name)
     of a GitHub remote named `upstream` that differs from it, or None. In a fork
     checkout the pull request lives in upstream while its head stays on origin.
     """
-    host, branch_target = None, None
-    remote = git(cwd, "remote", "get-url", "origin")
-    branch = git(cwd, "symbolic-ref", "--quiet", "--short", "HEAD")
-    # origin's host holds even without a branch (a detached HEAD after a merge),
-    # so watched pull requests on an Enterprise host are still checked there.
-    repository = parse_remote(remote) if remote else None
-    if repository:
-        host = repository[0]
-    if repository and branch:
-        upstream_remote = git(cwd, "remote", "get-url", "upstream")
-        upstream = parse_remote(upstream_remote) if upstream_remote else None
-        if upstream and (upstream[0] != host or "/".join(upstream).lower() == "/".join(repository).lower()):
-            upstream = None
-        branch_target = (*repository[1:], branch, upstream[1:] if upstream else None)
-    explicit = []
-    for line in (git(cwd, "config", "--get-all", "pr-watch.url") or "").splitlines():
-        match = PR_URL.match(line.strip())
-        if not match or match["host"].lower() not in github_hosts():
-            continue
-        host = host or match["host"].lower()
-        if match["host"].lower() == host:
-            explicit.append((match["owner"], match["name"], int(match["number"])))
-    return host or "github.com", branch_target, explicit
+    dirs: list[str | None] = [cwds] if isinstance(cwds, str) else (list(cwds) if cwds else [None])
+    host: str | None = None
+    branch_targets: list[tuple[str, str, str, tuple[str, str] | None]] = []
+    seen_branches: set[tuple[str, str, str]] = set()
+    explicit: list[tuple[str, str, int]] = []
+    seen_explicit: set[tuple[str, str, int]] = set()
+
+    for cwd in dirs:
+        remote = git(cwd, "remote", "get-url", "origin")
+        branch = git(cwd, "symbolic-ref", "--quiet", "--short", "HEAD")
+        # origin's host holds even without a branch (a detached HEAD after a merge),
+        # so watched pull requests on an Enterprise host are still checked there.
+        repository = parse_remote(remote) if remote else None
+        if repository:
+            host = host or repository[0]
+        if repository and branch and repository[0] == host:
+            upstream_remote = git(cwd, "remote", "get-url", "upstream")
+            upstream = parse_remote(upstream_remote) if upstream_remote else None
+            if upstream and (upstream[0] != host or "/".join(upstream).lower() == "/".join(repository).lower()):
+                upstream = None
+            key = (repository[1].lower(), repository[2].lower(), branch)
+            if key not in seen_branches:
+                seen_branches.add(key)
+                branch_targets.append((*repository[1:], branch, upstream[1:] if upstream else None))
+        for line in (git(cwd, "config", "--get-all", "pr-watch.url") or "").splitlines():
+            match = PR_URL.match(line.strip())
+            if not match or match["host"].lower() not in github_hosts():
+                continue
+            host = host or match["host"].lower()
+            if match["host"].lower() == host:
+                item = (match["owner"], match["name"], int(match["number"]))
+                if item not in seen_explicit:
+                    seen_explicit.add(item)
+                    explicit.append(item)
+    return host or "github.com", branch_targets, explicit
 
 
 # --- GitHub ------------------------------------------------------------------
@@ -467,23 +512,28 @@ def rest(path: str, deadline: Deadline) -> object | None:
 # --- GraphQL ---
 
 
-def fetch_graphql(branch_target, explicit, deadline: Deadline) -> list[dict] | None:
+def fetch_graphql(branch_targets, explicit, deadline: Deadline) -> list[dict] | None:
     parts, variables, declarations = [], {}, []
-    branch_aliases = []
-    if branch_target:
-        owner, name, branch, upstream = branch_target
-        declarations += ["$branch: String!"]
-        variables["branch"] = branch
-        searched = [("branch", "b", (owner, name))] + ([("upstream", "u", upstream)] if upstream else [])
+    branch_aliases: list[tuple[str, str]] = []
+    targets = normalize_branch_targets(branch_targets)
+    for idx, (owner, name, branch, upstream) in enumerate(targets):
+        suffix = "" if idx == 0 else str(idx)
+        branch_var = f"branch{suffix}"
+        declarations += [f"${branch_var}: String!"]
+        variables[branch_var] = branch
+        searched = [(f"branch{suffix}", f"b{suffix}", (owner, name))] + (
+            [(f"upstream{suffix}", f"u{suffix}", upstream)] if upstream else []
+        )
+        origin = f"{owner}/{name}".lower()
         for alias, prefix, (repo_owner, repo_name) in searched:
             declarations += [f"${prefix}Owner: String!", f"${prefix}Name: String!"]
             variables.update({f"{prefix}Owner": repo_owner, f"{prefix}Name": repo_name})
             parts.append(
                 f"{alias}: repository(owner: ${prefix}Owner, name: ${prefix}Name) {{"
-                " pullRequests(headRefName: $branch, states: OPEN, first: 5) {"
+                f" pullRequests(headRefName: ${branch_var}, states: OPEN, first: 5) {{"
                 " pageInfo { hasNextPage } nodes {" + PR_FIELDS + "} } }"
             )
-            branch_aliases.append(alias)
+            branch_aliases.append((alias, origin))
     for index, (owner, name, number) in enumerate(explicit):
         declarations += [f"$o{index}: String!", f"$n{index}: String!", f"$p{index}: Int!"]
         variables.update({f"o{index}": owner, f"n{index}": name, f"p{index}": number})
@@ -500,16 +550,15 @@ def fetch_graphql(branch_target, explicit, deadline: Deadline) -> list[dict] | N
     # headRefName matches the branch name in any repository, forks included.
     # Watch only pull requests whose head is the checkout's own origin, so the
     # agent is never sent to work on another contributor's pull request.
-    for alias in branch_aliases:
+    for alias, _ in branch_aliases:
         if more_after((data.get(alias) or {}).get("pullRequests")):
             # More pull requests share the branch name than one page holds, and
             # forks could fill it. REST filters by the head owner on GitHub's
             # side, so the whole read goes there instead.
             log("more than one page of pull requests share the branch name; using REST")
             return None
-    if branch_target:
-        origin = f"{branch_target[0]}/{branch_target[1]}".lower()
-        for node in (node for alias in branch_aliases for node in nodes((data.get(alias) or {}).get("pullRequests"))):
+    for alias, origin in branch_aliases:
+        for node in nodes((data.get(alias) or {}).get("pullRequests")):
             head_repository = node.get("headRepository")
             head = head_repository.get("nameWithOwner") if isinstance(head_repository, dict) else None
             if isinstance(head, str) and head.lower() == origin:
@@ -646,10 +695,9 @@ def rest_pull_request(owner: str, name: str, number: int, deadline: Deadline) ->
     return shaped
 
 
-def fetch_rest(branch_target, explicit, deadline: Deadline) -> list[dict] | None:
+def fetch_rest(branch_targets, explicit, deadline: Deadline) -> list[dict] | None:
     numbers: list[tuple[str, str, int]] = []
-    if branch_target:
-        owner, name, branch, upstream = branch_target
+    for owner, name, branch, upstream in normalize_branch_targets(branch_targets):
         head = urllib.parse.quote(owner + ":" + branch, safe=":")
         for repo_owner, repo_name in [(owner, name)] + ([upstream] if upstream else []):
             listed = rest_list(f"repos/{repo_owner}/{repo_name}/pulls?state=open&head={head}", deadline)
@@ -692,17 +740,18 @@ def truncated(pr: dict) -> bool:
     return False
 
 
-def fetch_pull_requests(host: str, branch_target, explicit) -> list[dict] | None:
+def fetch_pull_requests(host: str, branch_targets, explicit) -> list[dict] | None:
     """Open and recently closed pull requests to examine, or None when GitHub could not be read."""
+    targets = normalize_branch_targets(branch_targets)
     explicit = explicit[:10]
-    if not branch_target and not explicit:
+    if not targets and not explicit:
         return []
     deadline = Deadline(DEADLINE_SECONDS, host)
     api = os.environ.get("PR_WATCH_API", "auto")
-    prs = fetch_graphql(branch_target, explicit, deadline) if api in ("auto", "graphql") else None
+    prs = fetch_graphql(targets, explicit, deadline) if api in ("auto", "graphql") else None
     if prs is None and api in ("auto", "rest"):
         log("GraphQL unavailable; using the REST API")
-        prs = fetch_rest(branch_target, explicit, deadline)
+        prs = fetch_rest(targets, explicit, deadline)
     if prs is None:
         return None
     # A watched pull request that branch discovery also found comes back twice;
@@ -976,7 +1025,7 @@ def relay_request(method: str, path: str, payload: dict | None = None, timeout: 
         return None
 
 
-def relay_register(session_id: str, harness: str, state: dict, branch_target) -> None:
+def relay_register(session_id: str, harness: str, state: dict, branch_targets) -> None:
     url, _ = relay_config()
     if not url:
         return
@@ -986,15 +1035,19 @@ def relay_register(session_id: str, harness: str, state: dict, branch_target) ->
         for pr_url, seen in watched.items()
         if isinstance(pr_url, str) and not (isinstance(seen, dict) and seen.get("closed_reported"))
     ]
-    branches = []
-    if isinstance(branch_target, (list, tuple)) and len(branch_target) >= 3:
-        repo_owner, repo_name, branch = branch_target[0], branch_target[1], branch_target[2]
+    branches: list[dict[str, str]] = []
+    seen_branches: set[tuple[str, str]] = set()
+    for repo_owner, repo_name, branch, upstream in normalize_branch_targets(branch_targets):
         if repo_owner and repo_name and branch:
-            branches.append({"repo": f"{repo_owner}/{repo_name}", "branch": branch})
-        if len(branch_target) >= 4 and isinstance(branch_target[3], (list, tuple)) and len(branch_target[3]) == 2:
-            up_owner, up_name = branch_target[3]
-            if up_owner and up_name and branch:
-                branches.append({"repo": f"{up_owner}/{up_name}", "branch": branch})
+            key = (f"{repo_owner}/{repo_name}".lower(), branch)
+            if key not in seen_branches:
+                seen_branches.add(key)
+                branches.append({"repo": f"{repo_owner}/{repo_name}", "branch": branch})
+        if upstream and upstream[0] and upstream[1] and branch:
+            key = (f"{upstream[0]}/{upstream[1]}".lower(), branch)
+            if key not in seen_branches:
+                seen_branches.add(key)
+                branches.append({"repo": f"{upstream[0]}/{upstream[1]}", "branch": branch})
     if not prs and not branches:
         return
     relay_request(
@@ -1056,13 +1109,16 @@ def relay_wait_sse(query: str, timeout: float) -> dict | None:
     return None
 
 
-def update_session_meta(state: dict, harness: str, conversation_id: str, cwd: str | None, host: str, branch_target, explicit) -> None:
+def update_session_meta(state: dict, harness: str, conversation_id: str, cwds: list[str], host: str, branch_targets, explicit) -> None:
+    targets = normalize_branch_targets(branch_targets)
     state["meta"] = {
         "harness": harness,
         "conversation_id": conversation_id,
-        "cwd": cwd,
+        "cwd": cwds[0] if cwds else None,
+        "cwds": list(cwds),
         "host": host,
-        "branch_target": list(branch_target) if branch_target else None,
+        "branch_target": list(targets[0]) if targets else None,
+        "branch_targets": [list(t) for t in targets],
         "explicit": [list(item) for item in explicit],
         "updated_at": time.time(),
     }
@@ -1085,25 +1141,25 @@ def main(argv: list[str]) -> int:
         if reason and reason != "NO_TOOL_CALL":
             return 0
 
-    cwd = workspace_dir(hook_input)
-    host, branch_target, explicit = watch_targets(cwd)
+    cwds = workspace_dirs(hook_input)
+    host, branch_targets, explicit = watch_targets(cwds)
     key = session_key(hook_input)
     conv_id = raw_session_id(hook_input)
     path = state_path(key)
     state = load_state(path)
     # A pull request watched earlier is still checked when the checkout has
     # moved on (detached HEAD or another branch after a merge).
-    if not branch_target and not with_watched(state, host, explicit):
+    if not branch_targets and not with_watched(state, host, explicit):
         return 0
     if event == "Rewake":
-        return rewake(path, key, host, branch_target, explicit)
+        return rewake(path, key, host, branch_targets, explicit)
     explicit = with_watched(state, host, explicit)
     blocks = state.get("consecutive_blocks", 0) if isinstance(state.get("consecutive_blocks"), int) else 0
     if event == "Stop" and blocks >= MAX_CONSECUTIVE_BLOCKS:
         state["consecutive_blocks"] = 0
-        update_session_meta(state, harness, conv_id, cwd, host, branch_target, explicit)
+        update_session_meta(state, harness, conv_id, cwds, host, branch_targets, explicit)
         save_state(path, state)
-        relay_register(key, harness, state, branch_target)
+        relay_register(key, harness, state, branch_targets)
         return 0
 
     # A watcher mid-check holds the lock; it will report what it finds, so a
@@ -1113,11 +1169,11 @@ def main(argv: list[str]) -> int:
             log("another pr-watch check is running; leaving it to report")
             return 0
         started = time.monotonic()
-        prs = fetch_pull_requests(host, branch_target, explicit)
+        prs = fetch_pull_requests(host, branch_targets, explicit)
         if prs is None:
             return 0
         log(f"fetched {len(prs)} pull request(s) in {time.monotonic() - started:.1f}s")
-        return report(event, harness, key, conv_id, cwd, host, branch_target, explicit, path, prs, blocks)
+        return report(event, harness, key, conv_id, cwds, host, branch_targets, explicit, path, prs, blocks)
 
 
 def report(
@@ -1125,9 +1181,9 @@ def report(
     harness: str,
     key: str,
     conv_id: str,
-    cwd: str | None,
+    cwds: list[str],
     host: str,
-    branch_target,
+    branch_targets,
     explicit,
     path: Path,
     prs: list[dict],
@@ -1146,9 +1202,9 @@ def report(
         state["consecutive_blocks"] = 0
         if notices:
             emit_notice(harness, " ".join(notices))
-    update_session_meta(state, harness, conv_id, cwd, host, branch_target, explicit)
+    update_session_meta(state, harness, conv_id, cwds, host, branch_targets, explicit)
     save_state(path, state)
-    relay_register(key, harness, state, branch_target)
+    relay_register(key, harness, state, branch_targets)
     return 0
 
 
@@ -1160,7 +1216,7 @@ def env_seconds(name: str, default: float) -> float:
     return value if value > 0 else default
 
 
-def rewake(path: Path, session_id: str, host: str, branch_target, explicit) -> int:
+def rewake(path: Path, session_id: str, host: str, branch_targets, explicit) -> int:
     """Claude Code's background watcher: exit 2 with the summary on stderr when something new arrives."""
     if os.environ.get("PR_WATCH_REWAKE") == "0":
         return 0
@@ -1194,7 +1250,7 @@ def rewake(path: Path, session_id: str, host: str, branch_target, explicit) -> i
         except OSError:
             return 0
         with state_lock(path):
-            prs = fetch_pull_requests(host, branch_target, with_watched(load_state(path), host, explicit))
+            prs = fetch_pull_requests(host, branch_targets, with_watched(load_state(path), host, explicit))
             if prs is None:
                 failures += 1
                 if failures >= 3:
@@ -1301,15 +1357,20 @@ def check_session_and_notify(
         if not isinstance(conv_id, str) or not conv_id or conv_id == "unknown-session":
             return False
         host = meta.get("host") if isinstance(meta.get("host"), str) and meta.get("host") else "github.com"
-        raw_branch = meta.get("branch_target")
-        branch_target = None
-        branch_key = None
-        if isinstance(raw_branch, list) and len(raw_branch) >= 3:
-            raw_up = raw_branch[3] if len(raw_branch) >= 4 else None
-            upstream = tuple(raw_up) if isinstance(raw_up, list) and len(raw_up) == 2 else None
-            branch_key = (host.lower(), str(raw_branch[0]).lower(), str(raw_branch[1]).lower(), str(raw_branch[2]))
-            if claimed_branches is None or branch_key not in claimed_branches:
-                branch_target = (raw_branch[0], raw_branch[1], raw_branch[2], upstream)
+        raw_targets = meta.get("branch_targets")
+        if not isinstance(raw_targets, list):
+            raw_branch = meta.get("branch_target")
+            raw_targets = [raw_branch] if isinstance(raw_branch, list) else []
+        branch_targets = []
+        branch_keys: list[tuple[str, str, str, str]] = []
+        for raw_branch in raw_targets:
+            if isinstance(raw_branch, list) and len(raw_branch) >= 3:
+                raw_up = raw_branch[3] if len(raw_branch) >= 4 else None
+                upstream = tuple(raw_up) if isinstance(raw_up, list) and len(raw_up) == 2 else None
+                bkey = (host.lower(), str(raw_branch[0]).lower(), str(raw_branch[1]).lower(), str(raw_branch[2]))
+                if claimed_branches is None or bkey not in claimed_branches:
+                    branch_targets.append((raw_branch[0], raw_branch[1], raw_branch[2], upstream))
+                    branch_keys.append(bkey)
         raw_explicit = meta.get("explicit") if isinstance(meta.get("explicit"), list) else []
         explicit = [
             (item[0], item[1], int(item[2]))
@@ -1323,23 +1384,23 @@ def check_session_and_notify(
                 for item in explicit
                 if f"https://{host}/{item[0]}/{item[1]}/pull/{item[2]}".lower() not in claimed_prs
             ]
-        if not branch_target and not explicit:
+        if not branch_targets and not explicit:
             return False
         updated_at = float(meta.get("updated_at") or 0)
         if cooldown_seconds > 0 and (time.time() - updated_at) < cooldown_seconds:
-            # Keep ownership of this session's branch/PRs during cooldown so an
+            # Keep ownership of this session's branches/PRs during cooldown so an
             # older session does not steal them and fire a notification.
-            if claimed_branches is not None and branch_key is not None:
-                claimed_branches.add(branch_key)
+            if claimed_branches is not None:
+                claimed_branches.update(branch_keys)
             if claimed_prs is not None:
                 for item in explicit:
                     claimed_prs.add(f"https://{host}/{item[0]}/{item[1]}/pull/{item[2]}".lower())
             return False
-        prs = fetch_pull_requests(host, branch_target, explicit)
+        prs = fetch_pull_requests(host, branch_targets, explicit)
         if prs is None:
             return False
-        if claimed_branches is not None and branch_key is not None:
-            claimed_branches.add(branch_key)
+        if claimed_branches is not None:
+            claimed_branches.update(branch_keys)
         if claimed_prs is not None:
             unclaimed_prs = []
             for pr in prs:
@@ -1364,14 +1425,18 @@ def check_session_and_notify(
 def sidecar() -> int:
     """Long-running Antigravity sidecar: listens to relay SSE (or polls GitHub) and wakes conversations."""
     interval = env_seconds("PR_WATCH_SIDECAR_INTERVAL", 120)
+    sweep_interval = env_seconds("PR_WATCH_SIDECAR_SWEEP_INTERVAL", 3600)
     ttl_seconds = env_seconds("PR_WATCH_SIDECAR_TTL_SECONDS", 86400)
     cooldown_seconds = env_non_negative_seconds("PR_WATCH_SIDECAR_COOLDOWN_SECONDS", 60)
     skip_drafts = os.environ.get("PR_WATCH_SIDECAR_SKIP_DRAFTS", "1") != "0"
     run_once = os.environ.get("PR_WATCH_SIDECAR_ONCE") == "1"
     auto_new = os.environ.get("PR_WATCH_AUTO_NEW_CONVERSATION") == "1"
     relay_url, _ = relay_config()
+    last_sweep = time.monotonic()
 
     def scan_active_sessions() -> None:
+        nonlocal last_sweep
+        last_sweep = time.monotonic()
         claimed_prs: set[str] = set()
         claimed_branches: set[tuple[str, str, str, str]] = set()
         for path in active_antigravity_sessions(ttl_seconds):
@@ -1416,6 +1481,8 @@ def sidecar() -> int:
                         "Inspect the pull request, address the issue according to the repository's AGENTS.md, "
                         "and stop without merging.",
                     )
+                if (time.monotonic() - last_sweep) >= sweep_interval:
+                    scan_active_sessions()
             else:
                 scan_active_sessions()
         else:

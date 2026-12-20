@@ -1004,6 +1004,148 @@ class PrWatchTest(unittest.TestCase):
         self.assertEqual(res.returncode, 0)
         self.assertFalse(agentapi_log.exists(), "cooldown must suppress wakeups without falling back to an older session")
 
+    def _init_repo(self, name: str, remote_url: str, branch: str) -> Path:
+        repo = self.root / name
+        repo.mkdir()
+        git = ["git", "-C", str(repo)]
+        subprocess.run([*git, "init", "--quiet", "-b", branch], check=True)
+        subprocess.run([*git, "remote", "add", "origin", remote_url], check=True)
+        return repo
+
+    def test_multi_project_workspace_paths_watches_all_repos(self) -> None:
+        parent = self.root / "multi-root"
+        parent.mkdir()
+        repo_a = self._init_repo("repo-a", "https://github.com/acme/alpha.git", "agent/alpha")
+        repo_b = self._init_repo("repo-b", "https://github.com/acme/beta.git", "agent/beta")
+
+        pr_a = pull_request(
+            number=11,
+            url="https://github.com/acme/alpha/pull/11",
+            title="Alpha change",
+            headRefName="agent/alpha",
+            headRepository={"nameWithOwner": "acme/alpha"},
+            baseRepository={"nameWithOwner": "acme/alpha"},
+            reviewThreads={"nodes": []},
+            commits={"nodes": [{"commit": {"oid": "aaa111", "statusCheckRollup": {"state": "FAILURE", "contexts": {"nodes": [
+                {"__typename": "CheckRun", "name": "alpha-build", "status": "COMPLETED", "conclusion": "FAILURE", "detailsUrl": "https://ci/a"},
+            ]}}}}]},
+        )
+        pr_b = pull_request(
+            number=22,
+            url="https://github.com/acme/beta/pull/22",
+            title="Beta change",
+            headRefName="agent/beta",
+            headRepository={"nameWithOwner": "acme/beta"},
+            baseRepository={"nameWithOwner": "acme/beta"},
+            reviewThreads={"nodes": []},
+            commits={"nodes": [{"commit": {"oid": "bbb222", "statusCheckRollup": {"state": "FAILURE", "contexts": {"nodes": [
+                {"__typename": "CheckRun", "name": "beta-test", "status": "COMPLETED", "conclusion": "FAILURE", "detailsUrl": "https://ci/b"},
+            ]}}}}]},
+        )
+        self.response.write_text(
+            json.dumps(
+                {
+                    "data": {
+                        "branch": {"pullRequests": {"nodes": [pr_a]}},
+                        "branch1": {"pullRequests": {"nodes": [pr_b]}},
+                    }
+                }
+            )
+        )
+        out = self.run_hook(
+            harness="antigravity",
+            payload={
+                "session_id": None,
+                "conversationId": "conv-multi",
+                "cwd": str(parent),
+                "workspacePaths": [str(parent), str(repo_a), f"file://{repo_b}"],
+            },
+        )
+        self.assertIsNotNone(out)
+        self.assertEqual(out["decision"], "continue")
+        self.assertIn("https://github.com/acme/alpha/pull/11", out["reason"])
+        self.assertIn("alpha-build", out["reason"])
+        self.assertIn("https://github.com/acme/beta/pull/22", out["reason"])
+        self.assertIn("beta-test", out["reason"])
+
+        state = json.loads((self.root / "state" / "conv-multi.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(state["meta"]["branch_targets"]), 2)
+        self.assertEqual(state["meta"]["branch_targets"][0][:3], ["acme", "alpha", "agent/alpha"])
+        self.assertEqual(state["meta"]["branch_targets"][1][:3], ["acme", "beta", "agent/beta"])
+
+    def test_antigravity_sidecar_checks_all_multi_project_repos(self) -> None:
+        parent = self.root / "multi-sidecar-root"
+        parent.mkdir()
+        repo_a = self._init_repo("sc-a", "https://github.com/acme/alpha.git", "agent/alpha")
+        repo_b = self._init_repo("sc-b", "https://github.com/acme/beta.git", "agent/beta")
+
+        clean_a = {
+            **self._clean_pr(),
+            "number": 11,
+            "url": "https://github.com/acme/alpha/pull/11",
+            "headRefName": "agent/alpha",
+            "headRepository": {"nameWithOwner": "acme/alpha"},
+            "baseRepository": {"nameWithOwner": "acme/alpha"},
+        }
+        clean_b = {
+            **self._clean_pr(),
+            "number": 22,
+            "url": "https://github.com/acme/beta/pull/22",
+            "headRefName": "agent/beta",
+            "headRepository": {"nameWithOwner": "acme/beta"},
+            "baseRepository": {"nameWithOwner": "acme/beta"},
+        }
+        self.response.write_text(
+            json.dumps(
+                {
+                    "data": {
+                        "branch": {"pullRequests": {"nodes": [clean_a]}},
+                        "branch1": {"pullRequests": {"nodes": [clean_b]}},
+                    }
+                }
+            )
+        )
+        self.assertIsNone(
+            self.run_hook(
+                harness="antigravity",
+                payload={
+                    "session_id": None,
+                    "conversationId": "conv-multi-sc",
+                    "cwd": str(parent),
+                    "workspacePaths": [str(parent), str(repo_a), str(repo_b)],
+                },
+            )
+        )
+
+        # Now repo_b's PR fails CI while repo_a remains clean.
+        failing_b = {
+            **self._clean_pr(
+                checks=[{"__typename": "CheckRun", "name": "beta-lint", "status": "COMPLETED", "conclusion": "FAILURE", "detailsUrl": ""}]
+            ),
+            "number": 22,
+            "url": "https://github.com/acme/beta/pull/22",
+            "headRefName": "agent/beta",
+            "headRepository": {"nameWithOwner": "acme/beta"},
+            "baseRepository": {"nameWithOwner": "acme/beta"},
+        }
+        self.response.write_text(
+            json.dumps(
+                {
+                    "data": {
+                        "branch": {"pullRequests": {"nodes": [clean_a]}},
+                        "branch1": {"pullRequests": {"nodes": [failing_b]}},
+                    }
+                }
+            )
+        )
+        agentapi, agentapi_log = self._make_fake_agentapi()
+        res = self._run_sidecar(PR_WATCH_AGENTAPI=str(agentapi))
+        self.assertEqual(res.returncode, 0)
+        calls = [json.loads(line) for line in agentapi_log.read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0][1], "conv-multi-sc")
+        self.assertIn("beta-lint", calls[0][2])
+
 
 if __name__ == "__main__":
     unittest.main()

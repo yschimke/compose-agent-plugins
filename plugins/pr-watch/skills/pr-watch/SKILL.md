@@ -13,19 +13,25 @@ you working with a summary that starts "PR watch found new activity".
 In Claude Code, a background watcher keeps checking for about 25 minutes
 after you stop and wakes you with the same summary when something new
 arrives. In Antigravity Desktop, the `pr-watch` sidecar runs in the
-background and wakes idle conversations via `agentapi send-message`. When
-`PR_WATCH_RELAY_URL` and `PR_WATCH_RELAY_TOKEN` point at a deployed
-`pr-watch-relay` GitHub App worker, hooks register your watched pull requests
-and both the Claude Code watcher and Antigravity sidecar wake immediately on
-GitHub webhooks over SSE instead of waiting for the next poll. In other
-hosts, events that arrive after you stop reach you on the next stop or the
-next session start. Either way, don't sleep or poll to wait for CI; finish
-the turn and let the hooks report it.
+background and wakes idle conversations via `agentapi send-message` (with a
+periodic sweep at least every `PR_WATCH_SIDECAR_SWEEP_INTERVAL` seconds,
+default 3600). In Antigravity Remote, where the VM pauses while idle, use a
+recurring scheduled trigger (`create_trigger` with `cron_expression: "0 * * * *"`,
+`resume_current_conversation: true`, `skip_if_still_running: true`) if you
+want an hourly sweep while waiting on CI, and delete it once the PRs merge or
+close. When `PR_WATCH_RELAY_URL` and `PR_WATCH_RELAY_TOKEN` point at a
+deployed `pr-watch-relay` GitHub App worker, hooks register your watched pull
+requests and both the Claude Code watcher and Antigravity sidecar wake
+immediately on GitHub webhooks over SSE instead of waiting for the next poll.
+In other hosts, events that arrive after you stop reach you on the next stop
+or the next session start. Either way, don't sleep or poll to wait for CI;
+finish the turn and let the hooks report it.
 
 ## What it watches
 
 - Every open pull request whose head is the current branch on `origin`,
-  in `origin` or, in a fork checkout, in a remote named `upstream`.
+  in `origin` or, in a fork checkout, in a remote named `upstream` — across
+  all git checkouts in `cwd` and `workspacePaths` for multi-project workspaces.
 - Any other pull request you add:
 
   ```sh

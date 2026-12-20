@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.20.0](https://github.com/yschimke/compose-agent-plugins/compare/v0.19.0...v0.20.0) (2026-12-20)
+
+
+### Features
+
+* cursor installer installs the android-simulator command ([#250](https://github.com/yschimke/compose-agent-plugins/issues/250)) ([b771016](https://github.com/yschimke/compose-agent-plugins/commit/b77101603c144df2e4de82b01b96784dda39d43a))
+* install the android-simulator command with the Antigravity plugin ([#248](https://github.com/yschimke/compose-agent-plugins/issues/248)) ([b1dff89](https://github.com/yschimke/compose-agent-plugins/commit/b1dff8979c68aa4e8400c12063df3aef3c8a63ed))
+* **pr-watch:** add Antigravity sidecar and Cloudflare Worker GitHub App relay ([#255](https://github.com/yschimke/compose-agent-plugins/issues/255)) ([a0479e4](https://github.com/yschimke/compose-agent-plugins/commit/a0479e4694eec41484f5d7ea4439039fb821a152))
+* **pr-watch:** skip draft PRs and honor post-activity cooldown in sidecar ([#260](https://github.com/yschimke/compose-agent-plugins/issues/260)) ([0058285](https://github.com/yschimke/compose-agent-plugins/commit/005828557e0aec353976685d6cc01f5355bcc959))
+
+
+### Bug Fixes
+
+* **pr-watch:** notify only the newest Antigravity session per PR or branch ([#259](https://github.com/yschimke/compose-agent-plugins/issues/259)) ([2fac873](https://github.com/yschimke/compose-agent-plugins/commit/2fac8730f673df2b24a546d790eafe3d3ef699b9))
+
 ## [0.19.0](https://github.com/yschimke/compose-agent-plugins/compare/v0.18.0...v0.19.0) (2026-12-04)
 
 

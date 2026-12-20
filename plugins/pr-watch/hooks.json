@@ -1,5 +1,12 @@
 {
   "pr-watch": {
+    "PreInvocation": [
+      {
+        "command": "./scripts/pr-watch-pre-invocation.sh --harness=antigravity",
+        "timeout": 30,
+        "type": "command"
+      }
+    ],
     "SessionStart": [
       {
         "command": "./scripts/pr-watch-session-start.sh --harness=antigravity",

@@ -43,5 +43,5 @@
   "name": "compose-ui-builder",
   "repository": "https://github.com/yschimke/compose-agent-plugins",
   "skills": "./skills/",
-  "version": "0.21.0"
+  "version": "0.22.0"
 }

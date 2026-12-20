@@ -479,6 +479,14 @@
           "timeout": 30
         },
         {
+          "event": "PreInvocation",
+          "command": "scripts/pr-watch-pre-invocation.sh",
+          "timeout": 30,
+          "harnesses": [
+            "antigravity"
+          ]
+        },
+        {
           "event": "Stop",
           "command": "scripts/pr-watch.py",
           "timeout": 30

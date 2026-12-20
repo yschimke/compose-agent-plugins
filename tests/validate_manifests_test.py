@@ -307,6 +307,25 @@ class AntigravityGenerationTests(unittest.TestCase):
         full_name = f"mcp_compose-preview_cli_{longest_tool}"
         self.assertLessEqual(len(full_name), 64)
 
+    def test_compose_render_excludes_duplicate_simulator_entrypoints(self) -> None:
+        sidecar = json.loads(
+            (ROOT / "plugins" / "compose-render" / "sidecars" / "compose-render" / "sidecar.json")
+            .read_text(encoding="utf-8")
+        )
+        views = sidecar["ui_config"]["views"]
+        self.assertEqual([view["path"] for view in views], ["/"])
+        self.assertEqual([view["title"] for view in views], ["Compose Preview"])
+        self.assertFalse((ROOT / "plugins" / "compose-render" / "sidecars" / "compose-preview").exists())
+
+        mcp_config = json.loads(
+            (ROOT / "plugins" / "compose-render" / "mcp_config.json").read_text(encoding="utf-8")
+        )
+        cli_server = mcp_config["mcpServers"]["cli"]
+        self.assertEqual(
+            cli_server.get("env"),
+            {"COMPOSE_PREVIEW_MCP_EXCLUDE_TOOL_PREFIXES": "simulator_,android_simulator_"},
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

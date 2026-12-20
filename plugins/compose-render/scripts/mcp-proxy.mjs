@@ -49,6 +49,31 @@ function parseIdleTimeoutMs() {
 
 const idleTimeoutMs = parseIdleTimeoutMs();
 
+function parseExcludedToolPrefixes() {
+  const raw = process.env.COMPOSE_PREVIEW_MCP_EXCLUDE_TOOL_PREFIXES;
+  if (raw == null || raw.trim() === '') return [];
+  return raw
+    .split(',')
+    .map((prefix) => prefix.trim())
+    .filter(Boolean);
+}
+
+const excludedToolPrefixes = parseExcludedToolPrefixes();
+
+function filterToolsListResult(result) {
+  if (!result || !Array.isArray(result.tools) || excludedToolPrefixes.length === 0) {
+    return result;
+  }
+  return {
+    ...result,
+    tools: result.tools.filter(
+      (tool) =>
+        typeof tool?.name !== 'string' ||
+        !excludedToolPrefixes.some((prefix) => tool.name.startsWith(prefix)),
+    ),
+  };
+}
+
 function cacheBaseDir() {
   return process.env.XDG_CACHE_HOME || path.join(os.homedir(), '.cache');
 }
@@ -654,6 +679,9 @@ function handleBackendMessage(proc, msg) {
       if (!msg.error && msg.result !== undefined) {
         updateCacheFromResponse(pending, msg.result);
         updateActivityFromToolResponse(pending, msg.result);
+        if (pending.method === 'tools/list') {
+          msg = { ...msg, result: filterToolsListResult(msg.result) };
+        }
       }
     }
     writeToHost(msg);
@@ -700,7 +728,7 @@ function updateActivityFromToolResponse(pending, result) {
 function cachedResultFor(method, params) {
   if (params && params.cursor) return null;
   if (method === 'initialize') return cacheState.initialize;
-  if (method === 'tools/list') return cacheState.toolsList;
+  if (method === 'tools/list') return filterToolsListResult(cacheState.toolsList);
   if (method === 'prompts/list') return cacheState.promptsList;
   if (method === 'resources/list') return cacheState.resourcesList;
   if (method === 'resources/templates/list') return cacheState.resourceTemplatesList;

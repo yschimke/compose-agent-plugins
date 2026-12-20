@@ -58,11 +58,11 @@ three interactive modes (`browse`, `ui-builder`, and `simulator`). Surface a
 one-click pill in chat when the person wants an interactive gallery, the local
 UI Builder, or a live interactive app simulator:
 
-- Open [Compose Preview](sidecar://compose-render/compose-preview/) in the side
+- Open [Compose Preview](sidecar://compose-render/compose-render/) in the side
   pane to browse all `@Preview`s live or switch to the local UI Builder.
 - After calling `android_simulator_launch` (including paired phone + watch
   sessions), surface
-  [Open Android Simulator](sidecar://compose-render/compose-preview/simulator)
+  [Open Android Simulator](sidecar://compose-render/compose-render/simulator)
   so the person gets one persistent live interactive view of the running
   simulator (with paired phone + watch side-by-side) in the Auxiliary Pane.
 - When `Boot Standalone Simulator (launch --adb)` is active in the sidecar (or

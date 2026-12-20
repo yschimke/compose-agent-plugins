@@ -4,7 +4,7 @@
     "browse"
   ],
   "command": "node",
-  "description": "Interactive Compose preview gallery, local UI Builder, and Robolectric app simulator.",
+  "description": "Interactive Compose preview gallery and local UI Builder.",
   "display_name": "Compose Preview",
   "has_web_ui": true,
   "restart_policy": "on-failure",
@@ -14,11 +14,6 @@
         "entrypoint": "SIDECAR_UI_ENTRYPOINT_AUX_PANE",
         "path": "/",
         "title": "Compose Preview"
-      },
-      {
-        "entrypoint": "SIDECAR_UI_ENTRYPOINT_AUX_PANE",
-        "path": "/simulator",
-        "title": "Android Simulator"
       }
     ]
   }

@@ -26,6 +26,9 @@
           "mcp",
           "serve"
         ],
+        "environment": {
+          "COMPOSE_PREVIEW_MCP_EXCLUDE_TOOL_PREFIXES": "simulator_,android_simulator_"
+        },
         "type": "local"
       }
     }

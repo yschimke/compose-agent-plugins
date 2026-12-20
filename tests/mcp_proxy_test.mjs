@@ -478,3 +478,78 @@ process.on('SIGTERM', () => {
   });
   assert.equal(readLogLines(spawnLog).filter((l) => l.startsWith('start:')).length, 2);
 });
+
+test('mcp-proxy filters excluded tool prefixes on live and cached tools/list without mutating shared cache', async (t) => {
+  const tmpDir = mkdtempSync(path.join(os.tmpdir(), 'mcp-proxy-filter-test-'));
+  const spawnLog = path.join(tmpDir, 'spawns.log');
+  const cacheFile = path.join(tmpDir, 'proxy-cache.json');
+  const fakeBackend = createFakeBackendScript(tmpDir, spawnLog);
+
+  t.after(() => {
+    rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  // Session 1 (cold cache, filtered): filters live tools/list and populates shared cache unfiltered.
+  const proc1 = spawn(process.execPath, [PROXY, process.execPath, fakeBackend], {
+    env: {
+      ...process.env,
+      COMPOSE_PREVIEW_MCP_PROXY_CACHE: cacheFile,
+      COMPOSE_PREVIEW_MCP_IDLE_TIMEOUT_MS: '0',
+      COMPOSE_PREVIEW_MCP_EXCLUDE_TOOL_PREFIXES: 'simulator_,android_simulator_',
+    },
+    stdio: ['pipe', 'pipe', 'pipe'],
+  });
+  const client1 = new JsonRpcClient(proc1);
+  await client1.request('initialize', { protocolVersion: '2025-03-26', capabilities: {} });
+  client1.notify('notifications/initialized');
+  const tools1 = await client1.request('tools/list');
+  assert.deepEqual(
+    tools1.result.tools.map((tool) => tool.name),
+    ['render_preview'],
+  );
+  proc1.stdin.end();
+  await new Promise((resolve) => proc1.once('exit', resolve));
+
+  // Session 2 (warm cache, filtered): serves filtered tools/list without spawning backend.
+  const proc2 = spawn(process.execPath, [PROXY, process.execPath, fakeBackend], {
+    env: {
+      ...process.env,
+      COMPOSE_PREVIEW_MCP_PROXY_CACHE: cacheFile,
+      COMPOSE_PREVIEW_MCP_IDLE_TIMEOUT_MS: '0',
+      COMPOSE_PREVIEW_MCP_EXCLUDE_TOOL_PREFIXES: 'simulator_,android_simulator_',
+    },
+    stdio: ['pipe', 'pipe', 'pipe'],
+  });
+  const client2 = new JsonRpcClient(proc2);
+  await client2.request('initialize', { protocolVersion: '2025-03-26', capabilities: {} });
+  client2.notify('notifications/initialized');
+  const tools2 = await client2.request('tools/list');
+  assert.deepEqual(
+    tools2.result.tools.map((tool) => tool.name),
+    ['render_preview'],
+  );
+  proc2.stdin.end();
+  await new Promise((resolve) => proc2.once('exit', resolve));
+
+  // Session 3 (warm cache, unfiltered): still sees all backend tools from shared cache.
+  const proc3 = spawn(process.execPath, [PROXY, process.execPath, fakeBackend], {
+    env: {
+      ...process.env,
+      COMPOSE_PREVIEW_MCP_PROXY_CACHE: cacheFile,
+      COMPOSE_PREVIEW_MCP_IDLE_TIMEOUT_MS: '0',
+    },
+    stdio: ['pipe', 'pipe', 'pipe'],
+  });
+  const client3 = new JsonRpcClient(proc3);
+  await client3.request('initialize', { protocolVersion: '2025-03-26', capabilities: {} });
+  client3.notify('notifications/initialized');
+  const tools3 = await client3.request('tools/list');
+  assert.deepEqual(
+    tools3.result.tools.map((tool) => tool.name),
+    ['render_preview', 'android_simulator_launch', 'android_simulator_stop'],
+  );
+  proc3.stdin.end();
+  await new Promise((resolve) => proc3.once('exit', resolve));
+
+  assert.equal(readLogLines(spawnLog).filter((l) => l.startsWith('spawn:')).length, 1);
+});

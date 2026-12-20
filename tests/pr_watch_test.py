@@ -911,6 +911,38 @@ class PrWatchTest(unittest.TestCase):
             server.shutdown()
             server.server_close()
 
+    def test_antigravity_sidecar_notifies_only_newest_session_for_shared_pr(self) -> None:
+        agentapi, agentapi_log = self._make_fake_agentapi()
+        self.respond([self._clean_pr()])
+        # Two different conversations stop in the same checkout/branch.
+        self.assertIsNone(
+            self.run_hook(
+                harness="antigravity",
+                payload={"session_id": None, "conversationId": "conv-older", "cwd": str(self.workspace)},
+            )
+        )
+        time.sleep(0.05)
+        self.assertIsNone(
+            self.run_hook(
+                harness="antigravity",
+                payload={"session_id": None, "conversationId": "conv-newest", "cwd": str(self.workspace)},
+            )
+        )
+
+        # CI fails on the shared PR.
+        self.respond(
+            [
+                self._clean_pr(
+                    checks=[{"__typename": "CheckRun", "name": "build", "status": "COMPLETED", "conclusion": "FAILURE", "detailsUrl": ""}]
+                )
+            ]
+        )
+        result = self._run_sidecar(PR_WATCH_AGENTAPI=str(agentapi))
+        self.assertEqual(result.returncode, 0)
+        calls = [json.loads(line) for line in agentapi_log.read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(len(calls), 1, "only one conversation should be notified for the shared PR")
+        self.assertEqual(calls[0][1], "conv-newest")
+
 
 if __name__ == "__main__":
     unittest.main()

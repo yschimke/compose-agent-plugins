@@ -1234,28 +1234,51 @@ def run_agentapi(*args: str) -> bool:
         return False
 
 
+def session_updated_at(path: Path) -> float:
+    state = load_state(path)
+    meta = state.get("meta")
+    if not isinstance(meta, dict):
+        return 0.0
+    try:
+        return float(meta.get("updated_at") or 0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
 def active_antigravity_sessions(ttl_seconds: float) -> list[Path]:
     root = state_root()
     if not root.is_dir():
         return []
     cutoff = time.time() - ttl_seconds
-    sessions = []
-    for path in sorted(root.glob("*.json")):
+    sessions: list[tuple[float, Path]] = []
+    for path in root.glob("*.json"):
         state = load_state(path)
         meta = state.get("meta")
         if not isinstance(meta, dict) or meta.get("harness") != "antigravity":
             continue
-        if float(meta.get("updated_at") or 0) < cutoff:
+        updated = float(meta.get("updated_at") or 0)
+        if updated < cutoff:
             continue
         conv_id = meta.get("conversation_id")
         if not isinstance(conv_id, str) or not conv_id or conv_id == "unknown-session":
             continue
-        sessions.append(path)
-    return sessions
+        sessions.append((updated, path))
+    # Most recently active conversation wins ownership of any shared PR or branch.
+    sessions.sort(key=lambda item: item[0], reverse=True)
+    return [path for _, path in sessions]
 
 
-def check_session_and_notify(path: Path) -> bool:
-    """Check one Antigravity session's watched PRs and wake it via agentapi if anything is new."""
+def check_session_and_notify(
+    path: Path,
+    claimed_prs: set[str] | None = None,
+    claimed_branches: set[tuple[str, str, str, str]] | None = None,
+) -> bool:
+    """Check one Antigravity session's watched PRs and wake it via agentapi if anything is new.
+
+    When multiple sessions have watched the same PR or branch, only the most
+    recently active one (processed first) claims it; older sessions skip
+    already-claimed targets so they are not all woken for the same PR.
+    """
     with state_lock(path, wait=LOCK_WAIT_SECONDS) as acquired:
         if not acquired:
             return False
@@ -1269,10 +1292,13 @@ def check_session_and_notify(path: Path) -> bool:
         host = meta.get("host") if isinstance(meta.get("host"), str) and meta.get("host") else "github.com"
         raw_branch = meta.get("branch_target")
         branch_target = None
+        branch_key = None
         if isinstance(raw_branch, list) and len(raw_branch) >= 3:
             raw_up = raw_branch[3] if len(raw_branch) >= 4 else None
             upstream = tuple(raw_up) if isinstance(raw_up, list) and len(raw_up) == 2 else None
-            branch_target = (raw_branch[0], raw_branch[1], raw_branch[2], upstream)
+            branch_key = (host.lower(), str(raw_branch[0]).lower(), str(raw_branch[1]).lower(), str(raw_branch[2]))
+            if claimed_branches is None or branch_key not in claimed_branches:
+                branch_target = (raw_branch[0], raw_branch[1], raw_branch[2], upstream)
         raw_explicit = meta.get("explicit") if isinstance(meta.get("explicit"), list) else []
         explicit = [
             (item[0], item[1], int(item[2]))
@@ -1280,10 +1306,30 @@ def check_session_and_notify(path: Path) -> bool:
             if isinstance(item, list) and len(item) == 3
         ]
         explicit = with_watched(state, host, explicit)
+        if claimed_prs is not None:
+            explicit = [
+                item
+                for item in explicit
+                if f"https://{host}/{item[0]}/{item[1]}/pull/{item[2]}".lower() not in claimed_prs
+            ]
         if not branch_target and not explicit:
             return False
         prs = fetch_pull_requests(host, branch_target, explicit)
         if prs is None:
+            return False
+        if claimed_branches is not None and branch_key is not None:
+            claimed_branches.add(branch_key)
+        if claimed_prs is not None:
+            unclaimed_prs = []
+            for pr in prs:
+                pr_url = str(pr.get("url") or "").lower()
+                if pr_url and pr_url in claimed_prs:
+                    continue
+                if pr_url:
+                    claimed_prs.add(pr_url)
+                unclaimed_prs.append(pr)
+            prs = unclaimed_prs
+        if not prs:
             return False
         message, _ = summarize(prs, state)
         save_state(path, state)
@@ -1300,18 +1346,30 @@ def sidecar() -> int:
     auto_new = os.environ.get("PR_WATCH_AUTO_NEW_CONVERSATION") == "1"
     relay_url, _ = relay_config()
 
+    def scan_active_sessions() -> None:
+        claimed_prs: set[str] = set()
+        claimed_branches: set[tuple[str, str, str, str]] = set()
+        for path in active_antigravity_sessions(ttl_seconds):
+            check_session_and_notify(path, claimed_prs, claimed_branches)
+
     while True:
         if relay_url:
             query = "harness=antigravity" + ("&unclaimed=true" if auto_new else "")
             event = relay_wait_sse(query, interval)
             if event:
-                matched_ids = event.get("session_ids") if isinstance(event.get("session_ids"), list) else []
+                matched_ids = [
+                    sid
+                    for sid in (event.get("session_ids") if isinstance(event.get("session_ids"), list) else [])
+                    if isinstance(sid, str) and sid
+                ]
+                matched_ids.sort(key=lambda sid: session_updated_at(state_path(sid)), reverse=True)
                 seq = event.get("seq") if isinstance(event.get("seq"), int) else None
+                claimed_prs: set[str] = set()
+                claimed_branches: set[tuple[str, str, str, str]] = set()
                 for sid in matched_ids:
-                    if isinstance(sid, str) and sid:
-                        check_session_and_notify(state_path(sid))
-                        if seq is not None:
-                            relay_ack(sid, seq)
+                    check_session_and_notify(state_path(sid), claimed_prs, claimed_branches)
+                    if seq is not None:
+                        relay_ack(sid, seq)
                 if event.get("unclaimed") and auto_new:
                     pr_url = event.get("pr_url") or event.get("repo") or "pull request"
                     summary = event.get("summary") or "New pull request activity arrived."
@@ -1322,11 +1380,9 @@ def sidecar() -> int:
                         "and stop without merging.",
                     )
             else:
-                for path in active_antigravity_sessions(ttl_seconds):
-                    check_session_and_notify(path)
+                scan_active_sessions()
         else:
-            for path in active_antigravity_sessions(ttl_seconds):
-                check_session_and_notify(path)
+            scan_active_sessions()
             if not run_once:
                 time.sleep(interval)
         if run_once:

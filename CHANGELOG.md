@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.22.0](https://github.com/yschimke/compose-agent-plugins/compare/v0.21.0...v0.22.0) (2026-12-20)
+
+
+### Bug Fixes
+
+* **pr-watch:** support Antigravity Remote rules and camelCase continuationActive ([#264](https://github.com/yschimke/compose-agent-plugins/issues/264)) ([c9465bd](https://github.com/yschimke/compose-agent-plugins/commit/c9465bd98a16fc9e0fac2b9e9ee2c7c3421d868a))
+
 ## [0.21.0](https://github.com/yschimke/compose-agent-plugins/compare/v0.20.0...v0.21.0) (2026-12-20)
 
 

@@ -1268,10 +1268,21 @@ def active_antigravity_sessions(ttl_seconds: float) -> list[Path]:
     return [path for _, path in sessions]
 
 
+def env_non_negative_seconds(name: str, default: float) -> float:
+    try:
+        value = float(os.environ.get(name, default))
+    except ValueError:
+        return default
+    return value if value >= 0 else default
+
+
 def check_session_and_notify(
     path: Path,
     claimed_prs: set[str] | None = None,
     claimed_branches: set[tuple[str, str, str, str]] | None = None,
+    *,
+    skip_drafts: bool = True,
+    cooldown_seconds: float = 0.0,
 ) -> bool:
     """Check one Antigravity session's watched PRs and wake it via agentapi if anything is new.
 
@@ -1314,6 +1325,16 @@ def check_session_and_notify(
             ]
         if not branch_target and not explicit:
             return False
+        updated_at = float(meta.get("updated_at") or 0)
+        if cooldown_seconds > 0 and (time.time() - updated_at) < cooldown_seconds:
+            # Keep ownership of this session's branch/PRs during cooldown so an
+            # older session does not steal them and fire a notification.
+            if claimed_branches is not None and branch_key is not None:
+                claimed_branches.add(branch_key)
+            if claimed_prs is not None:
+                for item in explicit:
+                    claimed_prs.add(f"https://{host}/{item[0]}/{item[1]}/pull/{item[2]}".lower())
+            return False
         prs = fetch_pull_requests(host, branch_target, explicit)
         if prs is None:
             return False
@@ -1329,6 +1350,8 @@ def check_session_and_notify(
                     claimed_prs.add(pr_url)
                 unclaimed_prs.append(pr)
             prs = unclaimed_prs
+        if skip_drafts:
+            prs = [pr for pr in prs if not pr.get("isDraft")]
         if not prs:
             return False
         message, _ = summarize(prs, state)
@@ -1342,6 +1365,8 @@ def sidecar() -> int:
     """Long-running Antigravity sidecar: listens to relay SSE (or polls GitHub) and wakes conversations."""
     interval = env_seconds("PR_WATCH_SIDECAR_INTERVAL", 120)
     ttl_seconds = env_seconds("PR_WATCH_SIDECAR_TTL_SECONDS", 86400)
+    cooldown_seconds = env_non_negative_seconds("PR_WATCH_SIDECAR_COOLDOWN_SECONDS", 60)
+    skip_drafts = os.environ.get("PR_WATCH_SIDECAR_SKIP_DRAFTS", "1") != "0"
     run_once = os.environ.get("PR_WATCH_SIDECAR_ONCE") == "1"
     auto_new = os.environ.get("PR_WATCH_AUTO_NEW_CONVERSATION") == "1"
     relay_url, _ = relay_config()
@@ -1350,7 +1375,13 @@ def sidecar() -> int:
         claimed_prs: set[str] = set()
         claimed_branches: set[tuple[str, str, str, str]] = set()
         for path in active_antigravity_sessions(ttl_seconds):
-            check_session_and_notify(path, claimed_prs, claimed_branches)
+            check_session_and_notify(
+                path,
+                claimed_prs,
+                claimed_branches,
+                skip_drafts=skip_drafts,
+                cooldown_seconds=cooldown_seconds,
+            )
 
     while True:
         if relay_url:
@@ -1367,7 +1398,13 @@ def sidecar() -> int:
                 claimed_prs: set[str] = set()
                 claimed_branches: set[tuple[str, str, str, str]] = set()
                 for sid in matched_ids:
-                    check_session_and_notify(state_path(sid), claimed_prs, claimed_branches)
+                    check_session_and_notify(
+                        state_path(sid),
+                        claimed_prs,
+                        claimed_branches,
+                        skip_drafts=skip_drafts,
+                        cooldown_seconds=cooldown_seconds,
+                    )
                     if seq is not None:
                         relay_ack(sid, seq)
                 if event.get("unclaimed") and auto_new:

@@ -1,6 +1,6 @@
 {
   "$comment": "Written by scripts/update-skills.py. Do not edit the vendored skills; scripts/check_generated.py checks them against this file.",
-  "commit": "2d8f8d3618c986452a4491986050bd180e5b7afb",
+  "commit": "cd63706a12a2b467c259c9af8949e3876a810ca7",
   "files": {
     "android-simulator/SKILL.md": {
       "mode": "100644",
@@ -32,11 +32,11 @@
     },
     "android-simulator/references/simulator-wear.md": {
       "mode": "100644",
-      "sha256": "c26e07ea8fc2225407d2da46baf2b7b5f8d2cb121235cfd583e514c29836d9d0"
+      "sha256": "7caea81e64281ed792db4dc1ce264c6fe8213c4d90a1924de250507b84b954a9"
     },
     "android-simulator/references/simulator.md": {
       "mode": "100644",
-      "sha256": "c1118caf2a5084edabfa0a17a4d11aba3d2d3ec2990e92cd13792fb7193ff7ec"
+      "sha256": "afef17ae04c645a0184d9fb8255f67320924baa80f7c906d249c9dbb9648f1b1"
     },
     "compose-catalog/SKILL.md": {
       "mode": "100644",
@@ -44,7 +44,7 @@
     },
     "compose-catalog/references/catalog-mcp.md": {
       "mode": "100644",
-      "sha256": "a47c4575a12dc544cc9a3956cbb6fa8392e5d20adf751d6e1b2156aef6e08785"
+      "sha256": "59614ec0df91d9e7be127c4964a8771fde6cd0058b0252dca2dd989a70b666ab"
     },
     "compose-catalog/references/server-access.md": {
       "mode": "100644",
@@ -64,7 +64,7 @@
     },
     "compose-preview-ci/SKILL.md": {
       "mode": "100644",
-      "sha256": "14e1e99bc2ba6de9f159199737045aa658d7179f479d270a0c02c89a67adf698"
+      "sha256": "5ee43c96a22905b52eeaa87f833f32653c458ebcfc803a6e2a2a37935eee0125"
     },
     "compose-preview-ci/references/cost-and-scoping.md": {
       "mode": "100644",
@@ -76,7 +76,7 @@
     },
     "compose-preview-review/SKILL.md": {
       "mode": "100644",
-      "sha256": "f335be9946fcaba0d69b7d2053a9c7157de64c1e49010004c46d145e18911aad"
+      "sha256": "9f65792d981816a6725be5ccb91e5bb57323e89dd73ff9570011cd1d88092055"
     },
     "compose-preview-review/references/agent-audits.md": {
       "mode": "100644",
@@ -84,11 +84,11 @@
     },
     "compose-preview-review/references/agent-pr.md": {
       "mode": "100644",
-      "sha256": "8a1a0bc63b75c61b1b2649dace353e6bee414e5eead95cc49955a7578f4ebce6"
+      "sha256": "276babd79afbe102f48188ee9298d2ec3583cb4bb2c954fa3b869dc495c1a97f"
     },
     "compose-preview-review/references/ci-agent-sessions.md": {
       "mode": "100644",
-      "sha256": "3a7f0154e7a98efc9f799460ce48ddbd16fbb0bedc9126dba06306eedb19ab75"
+      "sha256": "579c83f388884793dd12cebc1f061de02a132cb685416eb09348a6f915933783"
     },
     "compose-preview-review/references/design-parity-lifecycle.md": {
       "mode": "100644",
@@ -96,7 +96,7 @@
     },
     "compose-preview-review/references/mcp-review.md": {
       "mode": "100644",
-      "sha256": "b8a53450886bad4ba1b4afb6ceb9ed61d46f48323f46fe338b81b48a12b97e14"
+      "sha256": "f816ce0f2a9c95aa55359c502f1f2383725cd90da5a1bad2c2b5013c1e2da516"
     },
     "compose-preview-review/references/stability.md": {
       "mode": "100644",
@@ -112,7 +112,7 @@
     },
     "compose-preview/SKILL.md": {
       "mode": "100644",
-      "sha256": "c47a7827df2e8df4c44ceb9d92a79f51f5d80774526510d0c671a1afb9227cec"
+      "sha256": "b2f1146b919a4b7323b220c0044b193373ffe46c564288f3ddaa2e1e81d669f5"
     },
     "compose-preview/references/agent-cloud.md": {
       "mode": "100644",
@@ -120,7 +120,7 @@
     },
     "compose-preview/references/agent-loop.md": {
       "mode": "100644",
-      "sha256": "9a2d729fa60fa8b9b139a1675568916a0e2be02d7043d5112ca056a1e183e0cb"
+      "sha256": "7bc5fdd588effb2aeacae81a9933dc6cf916ae7646a826ba96e0976ca690efa5"
     },
     "compose-preview/references/capture-modes.md": {
       "mode": "100644",
@@ -136,7 +136,7 @@
     },
     "compose-preview/references/data-products.md": {
       "mode": "100644",
-      "sha256": "991babc0ae88fe7f548c74dc672946bf2115836e8910deaaa4da13e82f6ac9fb"
+      "sha256": "63bbf9a0187b87b8ddcd583b315c3f5a8aa182584c40c881a8276ae474af6ced"
     },
     "compose-preview/references/display-filters.md": {
       "mode": "100644",
@@ -144,7 +144,7 @@
     },
     "compose-preview/references/mcp.md": {
       "mode": "100644",
-      "sha256": "05c066df43f29176d7bb229e490554e14bafe81b9dfe156ca0c65cb3d8cda46e"
+      "sha256": "c667b8756db9b7b0179e3f6307f339a5c02a4ba17be31fabfe0b4ce5970c415a"
     },
     "compose-preview/references/override-knobs.md": {
       "mode": "100644",
@@ -164,7 +164,7 @@
     },
     "compose-preview/references/runtime-permissions.md": {
       "mode": "100644",
-      "sha256": "9dd3bab127f03ae9a963495b8e6af6768b61296e8da2b89f0efaf706a79012e9"
+      "sha256": "87a0fe74ab3332f72758e42ac7bd8c9551f2914c8bee357ec8e6fb09a5dc0227"
     },
     "compose-preview/references/setup.md": {
       "mode": "100644",
@@ -176,15 +176,15 @@
     },
     "compose-preview/references/vscode.md": {
       "mode": "100644",
-      "sha256": "0cfcc983d81696da89cf29bf254b618c253f053c3f03840232f15fe5a4e8dbb6"
+      "sha256": "11faf3be5dc13226eb233ff74821e691850d61e851b2d2a980f83e5599016eb3"
     },
     "compose-preview/references/wear-tiles.md": {
       "mode": "100644",
-      "sha256": "c70e487a1be57d3672abb547832cc833ff56fd96d764f67c1cfb261efb9706f5"
+      "sha256": "c0709f78a9b860509b349e435b62cd1cd26c4f466d04469244c3baccdbe67673"
     },
     "compose-preview/references/wear-ui.md": {
       "mode": "100644",
-      "sha256": "d3125abf989a664d7190775cf7285d65e9df6bc73e760b39ce7138de689bd8ad"
+      "sha256": "edb997b6a544d146e051fb71a5c42594d67b058cdd7dac2a0c1758f9d3990e92"
     },
     "compose-preview/scripts/compose-preview": {
       "mode": "100755",
@@ -192,11 +192,11 @@
     },
     "compose-ui-builder/SKILL.md": {
       "mode": "100644",
-      "sha256": "ab3c4b5f3afca89b38057a290bb0ae8cfb72eb2ecea5ddcd468bf2e24862be74"
+      "sha256": "ed443bac61177558a77a4b812e24791635c5a8e362598e078687f5ec3ca57334"
     },
     "compose-ui-builder/references/access-and-editing.md": {
       "mode": "100644",
-      "sha256": "e942e157d8002ffcb1b32f2763f821d8623518277e9c54f0c97d6e6272d82c1e"
+      "sha256": "99afb46b08e86d6dcef6c00af7e3682ce6b03bb0acc13570e82a63153b67bd3b"
     },
     "compose-ui-builder/references/collaboration.md": {
       "mode": "100644",
@@ -212,7 +212,7 @@
     },
     "compose-ui-builder/references/local-design-to-code.md": {
       "mode": "100644",
-      "sha256": "67de1a9ec1fbaf63513335ca82289d8034044f624f1d75cf079f3732c8b72430"
+      "sha256": "82340f3e5f9b3a856d6fe9032bead45912d7e9e5276b8098281f22272926328d"
     },
     "compose-ui-builder/references/local-host.md": {
       "mode": "100644",
@@ -228,7 +228,7 @@
     },
     "compose-ui-builder/references/review-and-compare.md": {
       "mode": "100644",
-      "sha256": "3d18fecb26b9eb6785266b5357c26ec60879da1ffc7cd2baba56cd15c7fbf039"
+      "sha256": "53aaad26b1b4011a23903a7f72e138d3008b9875ad02b12a360dfa45d0c60960"
     },
     "compose-ui-builder/references/wear-m3-catalog.md": {
       "mode": "100644",

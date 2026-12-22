@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.0](https://github.com/yschimke/compose-agent-plugins/compare/v0.23.0...v0.24.0) (2026-12-22)
+
+
+### Bug Fixes
+
+* vendor yschimke/skills at cd63706a12a2 ([#269](https://github.com/yschimke/compose-agent-plugins/issues/269)) ([d2f901a](https://github.com/yschimke/compose-agent-plugins/commit/d2f901aec18648efee46e95fcca69e2a4640444d))
+
 ## [0.23.0](https://github.com/yschimke/compose-agent-plugins/compare/v0.22.0...v0.23.0) (2026-12-20)
 
 

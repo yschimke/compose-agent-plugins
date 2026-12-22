@@ -17,7 +17,7 @@ plugin removes them again. For `compose-preview`, the copy holds:
 | Piece | What Cursor gets |
 | --- | --- |
 | `.cursor-plugin/plugin.json` | Manifest with inline `mcpServers`, skills path, agents path, optional `variables`, marketplace `logo`, and an empty inline `hooks` object |
-| `skills/` | `compose-preview`, `compose-ui-builder`, `compose-preview-setup`, `harness-notes` (and the Antigravity card skill, unused here) |
+| `skills/` | The five vendored skills, `compose-preview-setup`, `harness-notes` (and the Antigravity card skill, unused here) |
 | `agents/design-reviewer.md` | The read-only design reviewer (preview + catalog guidelines audit) |
 | `mcpServers` in the manifest | Local `compose-preview mcp serve` and hosted `https://preview.coo.ee/mcp` |
 | `assets/compose-preview-logo.png` | Marketplace logo (same mark as the VS Code extension) |
@@ -40,10 +40,11 @@ preview and audit:
 
 Leave UI Builder for a later pass; the smoke below does the same.
 
-Local renders still need the `compose-preview` CLI on `PATH`. When it is missing,
-the plugin's `compose-preview-setup` skill installs it, or run the
+Local renders still need the `compose-render` CLI on `PATH`. The `compose-render`
+plugin starts that command directly here, so the CLI must be 2.105.0 or later.
+When it is missing, the plugin's setup skill installs it, or run the
 [skills installer](https://github.com/yschimke/skills/blob/main/scripts/install.sh).
-Do not also run `compose-preview mcp install` for Cursor host registration: the
+Do not also run `compose-render mcp install` for Cursor host registration: the
 plugin already declares the servers, and the CLI does not write
 `~/.cursor/mcp.json` today.
 
@@ -66,8 +67,8 @@ skills, agents and both servers together.
 ## Marketplace and team marketplaces
 
 This repository already ships `.cursor-plugin/marketplace.json` and per-plugin
-manifests that pass Cursor's published schemas in CI. `compose-preview` and
-`compose-catalogs` set `logo` to `./assets/compose-preview-logo.png` (copied from
+manifests that pass Cursor's published schemas in CI. Every plugin with previews or
+catalogs sets `logo` to `./assets/compose-preview-logo.png` (copied from
 the VS Code extension icon, Apache-2.0, same author).
 
 ### Submission checklist (#81)
@@ -87,13 +88,13 @@ Do this only after the [live smoke](#smoke-test-preview--audit) passes:
 On Teams or Enterprise, an admin can import
 `https://github.com/yschimke/compose-agent-plugins` as a team marketplace under
 Dashboard → Plugins & MCPs. Cursor parses `.cursor-plugin/marketplace.json` and
-teammates install `compose-preview` from Customize. Prefer that over
+teammates install the plugins they want from Customize. Prefer that over
 `~/.cursor/plugins/local` when the team already uses marketplaces; keep one
 install path per machine (local **or** marketplace, not both for the same name).
 
 ## Hooks and the token
 
-`compose-preview` sets `"hooks": {"version": 1, "hooks": {}}` in the Cursor
+`compose-preview` and `compose-render` set `"hooks": {"version": 1, "hooks": {}}` in the Cursor
 manifest so Cursor does not load the Claude Code `hooks/hooks.json` next to it.
 Whether that empty inline config fully suppresses discovery is part of the
 [#79](https://github.com/yschimke/compose-agent-plugins/issues/79) smoke test.
@@ -179,7 +180,7 @@ Cloud Agents do **not** load `~/.cursor/plugins/local` or a project
    Add to Team Marketplace so the IDE gets the same server.
 
 Prefer HTTP for Cloud Agents. That path is enough for hosted catalog renders and
-catalog guidelines audit. Local `compose-preview mcp serve` (stdio) needs the
+catalog guidelines audit. Local `compose-render mcp serve` (stdio) needs the
 CLI and Java in the cloud environment image and is a separate setup.
 
 When the catalog MCP is attached, the agent still needs a live access grant for
@@ -187,6 +188,9 @@ PNG renders (`request_access` → approve → `poll_access`). Tool catalog listi
 can succeed before that grant.
 
 ## Remaining gates (Cursor-optimised)
+
+The issues named here were closed as not planned in the October 2026 backlog cleanup, without the
+checks being run. They remain as runbooks.
 
 Repo-side Level 1 install, logo, smoke packaging checks, Cloud Agent catalog
 evidence, empty-shell upstream patch, and VS Code extension notes are done

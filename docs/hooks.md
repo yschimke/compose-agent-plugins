@@ -1,12 +1,49 @@
 # Hooks
 
-What the `compose-preview` and `pr-watch` plugins' hooks do in each harness. The
-`compose-catalogs` and `compose-review` plugins have no hooks.
+What the plugins' hooks do in each harness.
+
+| Plugin | Hooks |
+| --- | --- |
+| `compose-render`, `compose-preview` | [Setup summary](#session-start-summary), [edit reminder](#compose-edit-reminder), opt-in [Stop gate](#compose-preview-stop-gate). Both plugins ship the same scripts; install one of them, not both. |
+| `pr-watch` | [PR watch](#pr-watch) |
+| `android-simulator`, `compose-ui-builder`, `compose-catalogs`, `compose-review` | None |
+
+| Event | Claude Code | Codex | Antigravity | Cursor | OpenCode |
+| --- | --- | --- | --- | --- | --- |
+| Session start | Yes | Yes | Yes | No | No |
+| Before a turn (`PreInvocation`) | No | No | `pr-watch` only | No | No |
+| After an edit | Yes | Yes | No; rules instead | No | Yes, as a plugin |
+| Stop | Yes | Yes | Yes | No | No |
+| Background | `pr-watch` watcher | No | `pr-watch` sidecar | No | No |
+
+This table is what the plugins register. What has been seen working in a live host is in the
+[harness matrix](harness-matrix.md).
+
+The render hooks still call the CLI by its older name, `compose-preview`. A CLI from 2.105.0 on
+installs both names, so nothing extra is needed.
+
+## Session start summary
+
+`scripts/session-start-summary.sh` asks the CLI for its status when a session starts and adds
+context only when setup or design status needs attention, such as a missing CLI. It reports fixed
+status words and counts, never raw CLI output.
+
+In a Gradle workspace, the hook also adds one routing line: call
+`render_preview` by name before searching the project, and take library components from the hosted
+catalog rather than writing preview files. It targets the grep-before-render and catalog-routing
+failures in the evals on #64 (T5, H6).
+
+When the CLI is installed in `~/.local/bin` but that directory is not on PATH yet (a fresh sandbox
+shell), the same hook puts it there: in Claude Code it adds one quoted `PATH` line to
+`$CLAUDE_ENV_FILE`, which reaches Bash calls. The hook cannot change the PATH Claude Code starts
+MCP servers with, so the plugin's `.mcp.json` launches the CLI through `sh`, appending
+`~/.local/bin` to PATH; a CLI already on PATH still wins. The installer itself writes no agent
+configuration.
 
 ## Compose edit reminder
 
 After the agent edits a `*.kt` file that declares a `@Composable` or `@Preview`,
-the `compose-preview` plugin's PostToolUse hook adds one line of context: render
+the PostToolUse hook adds one line of context: render
 an affected preview with `render_preview` and look at it before calling the
 change done (agent rule R1). A hook is always seen; a skill is not, and in
 the eval run on #64 agents edited Compose UI without rendering even with the
@@ -19,28 +56,14 @@ In OpenCode the same reminder is a plugin, `opencode/plugins/compose-preview.js`
 that appends the line to the `edit`, `write` or `apply_patch` result.
 Antigravity does not use `PostToolUse` for reminders because Antigravity's
 `PostToolUse` hook only returns `{}` (logging/auditing, no context injection).
-Instead the `compose-preview` plugin ships `rules/AGENTS.md`, which Antigravity
+Instead the plugins ship `rules/AGENTS.md`, which Antigravity
 loads on every turn: render first with `project=<workspace>`, render after
 editing Compose UI, and check `compose-preview design status` before finishing
 design work. Claude Code ignores a plugin's `rules/`.
 
-In a Gradle workspace, the SessionStart hook in Claude Code and Codex also adds
-one routing line: call `render_preview` by name before searching the project,
-and take library components from the hosted catalog rather than writing preview
-files. It targets the grep-before-render and catalog-routing failures in the
-evals on #64 (T5, H6).
-
-When the CLI is installed in `~/.local/bin` but that directory is not on PATH
-yet (a fresh sandbox shell), the same hook puts it there: in Claude Code it
-adds one quoted `PATH` line to `$CLAUDE_ENV_FILE`, which reaches Bash calls.
-The hook cannot change the PATH Claude Code starts MCP servers with, so the
-plugin's `.mcp.json` launches the CLI through `sh`, appending `~/.local/bin`
-to PATH; a `compose-preview` already on PATH still wins. The installer itself
-writes no agent configuration.
-
 ## Compose Preview Stop gate
 
-The `compose-preview` plugin's Stop hook does nothing unless
+The Stop hook does nothing unless
 `COMPOSE_PREVIEW_GATE=1` is set in the environment the harness starts hooks
 with. When it is set, the hook looks at previews declared in `*.kt` files that
 differ from `HEAD` or are untracked. It runs `compose-preview show --json` and
@@ -93,7 +116,8 @@ its harness explicitly:
 The optional `pr-watch` plugin keeps an agent driving the pull requests it
 opened. Codex and Antigravity have no built-in way to bring GitHub pull
 request events into a session, so the plugin checks GitHub at the points where
-the harness runs hooks: every Stop, and SessionStart (`startup|resume`).
+the harness runs hooks: every Stop, SessionStart (`startup|resume`) and, in
+Antigravity, the start of each turn (`PreInvocation`).
 
 Claude Code has its own options, and in Claude Code this plugin is a portable
 fallback rather than the first choice:
@@ -106,6 +130,8 @@ fallback rather than the first choice:
 - the Monitor tool, channels and `asyncRewake` hooks can bring events into a
   running session, and an `asyncRewake` hook can wake an idle one.
 
+### What it watches
+
 **Which pull requests.** Every open pull request whose head is the checkout's
 current branch on `origin`, when `origin` is a GitHub remote (`github.com`,
 `GH_HOST`, or a host listed in `PR_WATCH_GITHUB_HOSTS`). In a fork checkout
@@ -114,6 +140,13 @@ whose head is the branch on `origin`. A fork's pull request from a branch with t
 name is not watched. When more than five open pull requests share the branch
 name, discovery goes through REST, which filters by the head owner. Plus any URL listed with
 `git config --add pr-watch.url <url>`.
+
+**Which checkouts.** The hook looks at the session's working directory and, in
+Antigravity, every `workspacePaths` entry. One that is not itself in a git
+checkout, such as an Antigravity Remote home directory, is searched for
+checkouts up to two levels down: at most 50, skipping hidden directories and
+`node_modules`, `build`, `dist`, `target`, `venv` and `__pycache__`. Each hook run
+and sidecar check searches again, so a repository cloned mid-session is picked up.
 
 **Merged and closed.** A pull request the session has watched stays on the
 list after it leaves the open-PR search, so its merge or close is seen even
@@ -125,7 +158,9 @@ is context, and it wakes the Claude Code background watcher. After that the
 pull request is no longer checked. One closed before the session first saw it
 is not reported.
 
-**How it asks.** Through an authenticated `gh` or, without one,
+### How it asks GitHub
+
+It asks through an authenticated `gh` or, without one,
 `GH_TOKEN`/`GITHUB_TOKEN` against `api.github.com`. For a GitHub Enterprise
 remote opted in with `PR_WATCH_GITHUB_HOSTS` or `GH_HOST`, every request goes to
 that host: `gh api --hostname <host>`, or `https://<host>/api/graphql` and
@@ -143,7 +178,7 @@ there an outdated line comment (no current line) counts as resolved; a
 file-level comment does not. If any
 request fails, the run reports nothing and records nothing as seen.
 
-**What it reports.**
+### What it reports
 
 - new conversation comments, reviews with a body or requested changes, and
   review-thread comments;
@@ -167,7 +202,9 @@ eight comments per pull request and about 5,000 characters of pull request
 sections. Anything over either limit is not marked as seen, and the next stop
 reports it.
 
-**When it blocks.** The Stop hook keeps the agent working (Claude Code and
+### When it blocks
+
+The Stop hook keeps the agent working (Claude Code and
 Codex `{"decision":"block"}`, Antigravity `{"decision":"continue"}`) only when
 there is a new item. It never blocks for checks still running (Claude Code and
 Codex get a non-blocking notice), and it lets the agent stop:
@@ -180,9 +217,13 @@ Codex get a non-blocking notice), and it lets the agent stop:
   missing, or GitHub's response cannot be read.
 
 On SessionStart the same summary is added as context
-(`additionalContext`, Antigravity `injectSteps`) and never blocks.
+(`additionalContext`, Antigravity `injectSteps`) and never blocks. Antigravity's
+`PreInvocation` hook does the same at the start of a turn: it runs only for the
+turn's first model call (`invocationNum` 0).
 
-**Background watcher (Claude Code).** Claude Code also runs
+### Background watcher (Claude Code)
+
+Claude Code also runs
 `scripts/pr-watch-rewake.sh` on every Stop as an `asyncRewake` hook: in the
 background, without delaying the stop. It waits `PR_WATCH_REWAKE_INTERVAL`
 seconds (default 120) between checks, for up to `PR_WATCH_REWAKE_SECONDS`
@@ -200,7 +241,9 @@ It is off in Claude Code cloud sessions (`CLAUDE_CODE_REMOTE=true`), which can
 subscribe to pull request events, unless `PR_WATCH_REWAKE=1`;
 `PR_WATCH_REWAKE=0` turns it off everywhere.
 
-**Background sidecar (Antigravity Desktop).** The `pr-watch` plugin also ships
+### Background sidecar (Antigravity Desktop)
+
+The `pr-watch` plugin also ships
 an Antigravity sidecar (`sidecars/pr-watch/sidecar.json`) running
 `scripts/pr-watch.py --harness=antigravity --event=Sidecar`. It watches active
 Antigravity sessions recorded under `~/.local/state/pr-watch/` and wakes only
@@ -210,9 +253,13 @@ CI failures, or merge conflicts arrive (sharing the same per-session file lock
 as the Stop and SessionStart hooks). To stay unobtrusive, the sidecar skips
 draft PRs by default (`PR_WATCH_SIDECAR_SKIP_DRAFTS=0` enables them) and waits
 `PR_WATCH_SIDECAR_COOLDOWN_SECONDS` (default 60) after a session's last hook
-run before waking it.
+run before waking it. Antigravity Remote pauses its VM when idle, so no
+sidecar runs there; the plugin's rules tell the agent to schedule a follow-up
+check with `create_trigger` instead.
 
-**Optional self-hosted GitHub App relay.** By default `pr-watch` talks only to
+### Optional self-hosted relay
+
+By default `pr-watch` talks only to
 GitHub. For instant webhook-driven wakeups instead of 2-minute polling, each
 developer can self-deploy [`pr-watch-relay/`](../pr-watch-relay/README.md) to
 their own Cloudflare account with their own private GitHub App and set
@@ -223,8 +270,31 @@ Code `asyncRewake` watcher and the Antigravity sidecar wait on its SSE
 environment to let unclaimed relay events open a new Antigravity conversation
 via `agentapi new-conversation`.
 
-**Limits.** In Codex and Antigravity a hook only runs when the harness does
-something, so an idle session there does not hear about CI that fails ten
+### Settings
+
+Set these in the environment the harness starts hooks (or the sidecar) with.
+
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `PR_WATCH` | on | `0` turns the plugin off |
+| `PR_WATCH_GITHUB_HOSTS` | none | Extra GitHub hosts to accept as remotes |
+| `PR_WATCH_API` | GraphQL, then REST | `graphql` or `rest` forces one |
+| `PR_WATCH_STATE_DIR` | `~/.local/state/pr-watch/` | Where reported ids are kept |
+| `PR_WATCH_REWAKE` | on, off in cloud sessions | Claude Code watcher: `0` off, `1` on in the cloud too |
+| `PR_WATCH_REWAKE_INTERVAL` | 120 | Seconds between the watcher's checks |
+| `PR_WATCH_REWAKE_SECONDS` | 1500 | How long the watcher runs after a stop |
+| `PR_WATCH_SIDECAR_INTERVAL` | 120 | Seconds between the sidecar's checks |
+| `PR_WATCH_SIDECAR_SWEEP_INTERVAL` | 3600 | With a relay, the longest gap between full checks while events keep arriving |
+| `PR_WATCH_SIDECAR_TTL_SECONDS` | 86400 | How long after its last activity a conversation is still watched |
+| `PR_WATCH_SIDECAR_COOLDOWN_SECONDS` | 60 | Quiet time after a session's last hook before waking it |
+| `PR_WATCH_SIDECAR_SKIP_DRAFTS` | on | `0` includes draft pull requests |
+| `PR_WATCH_RELAY_URL`, `PR_WATCH_RELAY_TOKEN` | none | Your own relay |
+| `PR_WATCH_AUTO_NEW_CONVERSATION` | off | `1` lets unclaimed relay events open a conversation |
+
+### Limits
+
+In Codex, and in Antigravity without the sidecar, a hook only runs when
+the harness does something, so an idle session there does not hear about CI that fails ten
 minutes after its last turn until it next stops or resumes. Waking one needs
 something outside the harness (a scheduled `codex exec resume`, a GitHub
 Action), which this plugin does not do. The Claude Code watcher stops after

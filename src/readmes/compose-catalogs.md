@@ -5,8 +5,9 @@ catalog variants. The plugin connects your agent to the hosted Compose Preview
 MCP service, which serves the Material 3 and Wear OS component catalogs and the
 UI Builder design tools. It needs no local toolchain: use it on hosts with no
 shell or Java (Claude chat and Cowork, ChatGPT, a UI Builder user without a
-JDK). On a coding agent, install `compose-preview` instead; it carries the same
-hosted server, so don't install both.
+JDK). On a coding agent, install `compose-ui-builder` instead; it carries the same
+hosted server, and so does the combined `compose-preview`, so don't install two
+of them.
 
 Start at <https://ui.coo.ee/start>. This folder is generated from
 [`yschimke/compose-agent-plugins`](https://github.com/yschimke/compose-agent-plugins);
@@ -28,7 +29,8 @@ install steps for each harness are in its
 - The `harness-notes` skill, which summarizes the
   [agent rules](https://github.com/yschimke/compose-agent-plugins/blob/main/docs/agent-rules.md)
   for the active harness.
-- No agents. The `design-reviewer` agent ships in `compose-preview`.
+- No agents. The `design-reviewer` agent ships in `compose-render` and
+  `compose-preview`.
 
 It has no hooks and runs no local programs.
 

@@ -18,7 +18,8 @@ This guide uses the current OpenCode v2 configuration shape: server definitions 
 | `skills/harness-notes/SKILL.md` | The cross-harness agent rules (R1–R4) that the wiring plugins carry elsewhere. |
 | `plugins/compose-preview.js` | The post-edit render reminder: after `edit`, `write` or `apply_patch` touches a `*.kt` file with a `@Composable` or `@Preview`, it appends one line to that tool's result asking for a render before the change is called done. Once per file per session; it never blocks. |
 
-It then adds `compose-preview-mcp`, `compose-preview-catalog` and the
+It then adds the `compose-preview-mcp`, `android-simulator` and
+`compose-preview-catalog` servers (only the named tools' with `--plugin`) and the
 [rendered-PNG read rule](#let-opencode-read-rendered-pngs) to `opencode.json`,
 keeping every existing key and any server entry already there (such as the one
 `mcp install --opencode` writes). A config already in the v1
@@ -29,7 +30,7 @@ the same configuration by hand.
 
 ## MCP servers
 
-Create `opencode.jsonc` in the Compose project (or `.opencode/opencode.jsonc`), or add the same object to `~/.config/opencode/opencode.jsonc` for every project. The local `compose-preview-mcp` server requires Java 17, Gradle, and the `compose-preview` CLI on `PATH`.
+Create `opencode.jsonc` in the Compose project (or `.opencode/opencode.jsonc`), or add the same object to `~/.config/opencode/opencode.jsonc` for every project. The local `compose-preview-mcp` server requires Java 17, Gradle, and the `compose-render` CLI on `PATH`; `android-simulator` requires Java 21 and the `android-simulator` CLI. Leave out any server you don't need.
 
 ```jsonc
 {
@@ -38,7 +39,15 @@ Create `opencode.jsonc` in the Compose project (or `.opencode/opencode.jsonc`), 
     "servers": {
       "compose-preview-mcp": {
         "type": "local",
-        "command": ["compose-preview", "mcp", "serve"],
+        "command": ["compose-render", "mcp", "serve"],
+        "environment": {
+          "COMPOSE_PREVIEW_MCP_EXCLUDE_TOOL_PREFIXES": "simulator_,android_simulator_"
+        },
+        "codemode": false
+      },
+      "android-simulator": {
+        "type": "local",
+        "command": ["android-simulator", "mcp", "serve"],
         "codemode": false
       },
       "compose-preview-catalog": {
@@ -54,18 +63,18 @@ Create `opencode.jsonc` in the Compose project (or `.opencode/opencode.jsonc`), 
 }
 ```
 
-`codemode: false` exposes the individual tools directly. OpenCode prefixes them with the server name, so the two `render_preview` tools are distinct: `compose-preview-mcp_render_preview` and `compose-preview-catalog_render_preview`. Omit `codemode: false` if you prefer OpenCode's default Code Mode grouping.
+`codemode: false` exposes the individual tools directly. OpenCode prefixes them with the server name, for example `compose-preview-mcp_render_preview` and `compose-preview-catalog_catalog_render_preview`. The `environment` entry hides the render server's own copy of the simulator tools, which the `android-simulator` server provides. A CLI older than 2.105.0 has only the `compose-preview` command; `opencode-install.py` writes that name when it is the only one on `PATH`. Omit `codemode: false` if you prefer OpenCode's default Code Mode grouping.
 
 ### Let the CLI write the local server
 
-`compose-preview` 2.28.0 and later can register the local server for you. Run it from the Compose project root:
+The CLI can register the local server for you. Run it from the Compose project root:
 
 ```sh
-compose-preview mcp install --opencode                  # user scope: ~/.config/opencode/opencode.json
-compose-preview mcp install --opencode --scope project  # project scope: ./opencode.json
+compose-render mcp install --opencode                  # user scope: ~/.config/opencode/opencode.json
+compose-render mcp install --opencode --scope project  # project scope: ./opencode.json
 ```
 
-It upserts `mcp.servers.compose-preview-mcp` and keeps every other key. The user-scope entry carries no `--project`, so one entry serves every project; only `--scope project` writes `--project=<absolute project path>` into the project's `opencode.json`. It never rewrites a `.jsonc` file or a file with comments. For those it prints the snippet and the file to merge it into by hand; `scripts/opencode-check.py` prints the same snippet. The first run resolves the project through Gradle and can take several minutes, so give an agent shell a 10-minute timeout. Plain `compose-preview mcp install` also selects OpenCode automatically when `opencode` is on `PATH`, `~/.config/opencode/` exists, or `OPENCODE=1` is set. It does not add the remote catalog server; add that entry from the block above.
+It upserts `mcp.servers.compose-preview-mcp` and keeps every other key. The user-scope entry carries no `--project`, so one entry serves every project; only `--scope project` writes `--project=<absolute project path>` into the project's `opencode.json`. It never rewrites a `.jsonc` file or a file with comments. For those it prints the snippet and the file to merge it into by hand; `scripts/opencode-check.py` prints the same snippet. The first run resolves the project through Gradle and can take several minutes, so give an agent shell a 10-minute timeout. Plain `compose-render mcp install` also selects OpenCode automatically when `opencode` is on `PATH`, `~/.config/opencode/` exists, or `OPENCODE=1` is set. It does not add the catalog or simulator servers; add those entries from the block above.
 
 Check the connections after restarting OpenCode:
 
@@ -169,7 +178,7 @@ python3 scripts/opencode-check.py --run --project ~/path/to/app     # plus a col
 ```
 
 It prints one line per check (`ok`, `FIX` or `info`). Each plain `opencode run` starts its own
-`compose-preview mcp serve`, so every such turn renders cold. `--run` therefore starts one
+render server, so every such turn renders cold. `--run` therefore starts one
 `opencode serve` in the project and attaches both turns to it: turn 1 is the cold render (T1 in
 [`evals/token-budget.md`](../evals/token-budget.md), time recorded only) and turn 2, in a new session
 against the same warm server, is held to the 30 s T2 budget. Each turn splits its time between the

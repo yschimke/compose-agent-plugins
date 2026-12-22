@@ -1,9 +1,15 @@
 # Product split: one entry point per tool
 
-**Status: proposal.** Nothing here is a rule yet. If accepted it supersedes the "one install per
-host" level of [adoption](adoption.md) and adds a step before step 3 of
-[repository consolidation](repository-consolidation.md#order). It touches five repositories; each
-change below names the one it lands in.
+**Status: in progress, at step 5 of the [order](#order).** The three targeted plugins ship and are
+the recommended install ([adoption](adoption.md)); `compose-preview` still works and carries no
+deprecation notice yet. "Today" in the sections below means before the split, and the future tense
+describes the plan, so check [Order](#order) for what has landed. It touches five repositories;
+each change below names the one it lands in.
+
+| Still open | Tracked in |
+| --- | --- |
+| A release-please component and version per plugin | [#229](https://github.com/yschimke/compose-agent-plugins/issues/229) |
+| The `compose-preview` deprecation notice and stub skill, moving the simulator tools out of compose-preview-mcp, and ending the window | [#230](https://github.com/yschimke/compose-agent-plugins/issues/230) |
 
 ## The problem
 
@@ -408,25 +414,28 @@ learns the old commands under the new name.
    schemas so an agent sees no difference. compose-preview-mcp keeps its copy for now.
 3. **yschimke/skills: add the new skills** beside `compose-preview`, which is unchanged until step 5.
 4. **This repository: add the three plugins and per-plugin versions.** The plugins are in (on the
-   shared version line for now); per-plugin release-please components follow in their own change. `compose-preview` is
+   shared version line for now); per-plugin release-please components follow in
+   [#229](https://github.com/yschimke/compose-agent-plugins/issues/229). `compose-preview` is
    regenerated as the union. Front doors and the adoption doc move to "one install per intent".
 5. **Start the window.** Started: `compose-render` ships in compose-ai-tools 2.105.0 with the
    `compose-preview` alias's notice, `android-simulator mcp serve` in android-simulator 0.7.0, and
-   a per-intent quick start for Claude Code and Codex. The `compose-preview` plugin's own
-   deprecation notice waits until the targeted plugins and upgrades from it have been tried. compose-preview-mcp keeps the simulator tools until the window ends, because the
+   a per-intent quick start for every host. The `compose-preview` plugin's own
+   deprecation notice waits until the targeted plugins and upgrades from it have been tried.
+   compose-preview-mcp keeps the simulator tools until the window ends, because the
    combined plugin still reaches the simulator through them. Still to do: the skills switch their
    CLI commands to `compose-render` and the `compose-preview` skill becomes a stub, `install.sh`
    stops installing it by default, and the `compose-ui-builder` launcher ships. The Cursor,
    Antigravity and OpenCode installers take `--plugin` for the targeted plugins; `compose-render`
    carries the Antigravity sidecar, viewer card and rules, and `android-simulator` its own rules.
    The targeted plugins launch `compose-render`, falling back to `compose-preview` on a CLI older
-   than 2.105.0.
-
-`compose-catalog` and `catalog_search` need nothing from the other steps and can ship first, in
-compose-preview-server, with `compose-preview auth` forwarding to `compose-catalog auth`.
+   than 2.105.0 where the launcher proxy runs
+   ([details](troubleshooting.md#compose-render-command-not-found)).
 6. **End the window** after two minor releases of each train, or 90 days, whichever is later:
    remove the `compose-preview` plugin from the marketplace, the stub skill, the alias launcher
    script, and `ReleasedDistribution`'s server, MCP and simulator entries with their provisioning.
+
+`compose-catalog` and `catalog_search` need nothing from the other steps and can ship first, in
+compose-preview-server, with `compose-preview auth` forwarding to `compose-catalog auth`.
 
 ## Open questions
 

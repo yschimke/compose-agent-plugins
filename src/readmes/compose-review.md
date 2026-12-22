@@ -3,7 +3,7 @@
 Review Jetpack Compose UI pull requests by rendering base and head, diffing
 them and checking catalog design guidelines, and set up GitHub Actions CI that
 posts before/after previews on pull requests. It is optional: install it next
-to the `compose-preview` plugin when you review UI changes or want preview CI.
+to the `compose-render` plugin (or the combined `compose-preview`) when you review UI changes or want preview CI.
 
 Start at <https://preview.coo.ee/start/>. This folder is generated from
 [`yschimke/compose-agent-plugins`](https://github.com/yschimke/compose-agent-plugins);
@@ -22,7 +22,7 @@ Both skills are copied unchanged from
 [`yschimke/skills`](https://github.com/yschimke/skills) at the commit recorded
 in this repository's `src/vendor/skills/provenance.json`. The plugin has no MCP
 server, no hooks and no agents; the skills use the `compose-preview` CLI and the
-servers of the `compose-preview` plugin.
+server of the plugin beside it.
 
 ## Data it sends
 

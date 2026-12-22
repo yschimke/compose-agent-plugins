@@ -20,7 +20,9 @@ doc.
   waits for CI that is still running, and it lets the agent stop after three
   blocked turns in a row or when anything about the hook fails.
 - A SessionStart hook (`scripts/pr-watch-session-start.sh`) that reports the
-  same items as context when a session starts or resumes.
+  same items as context when a session starts or resumes. In Antigravity, a
+  `PreInvocation` hook (`scripts/pr-watch-pre-invocation.sh`) does the same at
+  the start of each turn.
 - In Claude Code only, a background watcher (`scripts/pr-watch-rewake.sh`, an
   `asyncRewake` Stop hook). After each stop it checks every two minutes for
   about 25 minutes and wakes an idle session when something new arrives. It is
@@ -37,7 +39,10 @@ doc.
 It needs `python3`, `git`, and either an authenticated `gh` or a `GH_TOKEN` /
 `GITHUB_TOKEN` in the environment hooks run with. It discovers pull requests
 only for a GitHub `origin`; list a GitHub Enterprise or proxied host in
-`PR_WATCH_GITHUB_HOSTS`. `PR_WATCH=0` turns it off.
+`PR_WATCH_GITHUB_HOSTS`. When the session starts outside a git checkout, it looks
+for checkouts up to two folders down. `PR_WATCH=0` turns it off; the other
+settings are listed in
+[hooks](https://github.com/yschimke/compose-agent-plugins/blob/main/docs/hooks.md#settings).
 
 For instant webhook-driven wakeups across hosts without trusting any shared
 server, self-deploy the optional Cloudflare Worker relay in

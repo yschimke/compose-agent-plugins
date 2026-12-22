@@ -8,8 +8,11 @@ This matrix records only observed results for the compatibility investigation in
 
 ## Status for launch
 
-A summary of the detailed rows below as of 2026-09-27. "…" means not yet
-verified. Setup: [host setup](host-setup.md#install-per-host); fixes:
+A summary of the detailed rows below as of 2026-09-27, with later Cursor results. "…" means not yet
+verified. These runs predate the targeted plugins, so "`compose-preview`" here is the combined
+plugin, and the plugins have changed since: what they register today is in [hooks](hooks.md), for
+example a SessionStart hook for Antigravity. The linked launch issues were closed as not planned in
+the October 2026 backlog cleanup; an unverified cell is still unverified. Setup: [host setup](host-setup.md#install-per-host); fixes:
 [troubleshooting](troubleshooting.md).
 
 | Harness | Install | Render path | Card / UI | Hooks | Elicitation | Known gaps |

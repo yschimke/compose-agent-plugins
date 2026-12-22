@@ -5,12 +5,29 @@ Antigravity, run `python3 scripts/antigravity-check.py` first: it checks most of
 these. In OpenCode, run `python3 scripts/opencode-check.py`. In Cursor, run
 `python3 scripts/cursor-check.py`.
 
-## `compose-preview: command not found`
+First, update everything ([how](host-setup.md#updating)) and restart the harness: several entries
+below are old versions. The CLI and its plugin are named `compose-render`; older installs use
+`compose-preview` for both, and a CLI from 2.105.0 on answers to either name.
 
+| Symptom | Entries |
+| --- | --- |
+| Nothing renders | [command not found](#compose-render-command-not-found), [project not prepared](#render_preview-project-not-prepared), [no project registered](#no-project-registered-in-codex-desktop), [`mcp install` times out](#mcp-install-times-out) |
+| Renders are stale, slow or partial | [my edit is missing](#the-render-does-not-show-my-edit), [stale processes](#stale-mcp-serve-processes), [greps before rendering](#the-agent-greps-and-reads-docs-before-rendering), [semantics unavailable](#semantics-unavailable-or-pixel-only-checks) |
+| Tools or skills appear twice | [in Claude Code](#two-compose-preview-servers-in-claude-code), [in Antigravity](#two-compose-preview-servers-in-antigravity), [catalog tools](#every-catalog-tool-appears-twice), [skills](#every-skill-appears-twice) |
+| Antigravity | [`Read` not in registry](#tool-read-not-found-in-registry-when-starting-design-reviewer), [bridge unavailable](#antigravity-card-says-bridge-unavailable), [no skills or hooks](#antigravity-compose-preview-has-no-skills-or-hooks) |
+| Codex | [untrusted hooks](#codex-hooks-are-marked-untrusted), [no catalog server](#codex-lists-no-compose-preview-catalog) |
+| Cursor | [waiting for a preview result](#cursor-mcp-app-says-waiting-for-a-preview-result), [Cloud Agents](#cloud-agent-has-no-compose-mcp-tools) |
+| OpenCode | [config not updated](#opencode-config-was-not-updated), [PNG read rejected](#opencode-rejects-reading-the-rendered-png) |
+
+## `compose-render: command not found`
+
+- **Only `compose-preview` exists:** the CLI is older than 2.105.0. The plugins fall back to that
+  name only where they start the server through their Node proxy, so the `compose-render` plugin
+  fails in Cursor, or anywhere without `node`. Run `compose-preview update`.
 - **New install:** the installer adds `~/.local/bin` to your bash, zsh and fish
   startup files. Open a new terminal, or restart the harness so it inherits the
   new `PATH`. With fish, check that `~/.local/bin` is in `fish_user_paths`.
-- **Worked before, then stopped:** `~/.local/bin/compose-preview` may be a
+- **Worked before, then stopped:** the launcher in `~/.local/bin` may be a
   broken link. An older `npx skills add`/`update` wiped the CLI it pointed at
   (fixed in yschimke/skills#101). Reinstall the CLI only, as in the skills'
   [setup guide](https://github.com/yschimke/skills/blob/main/skills/compose-preview/references/setup.md).
@@ -47,7 +64,7 @@ claude mcp remove compose-preview-mcp --scope user
 Older versions of `compose-render mcp install` also wrote a global
 `compose-preview-mcp` entry to `~/.gemini/antigravity/mcp_config.json` (or
 `~/.gemini/config/mcp_config.json`) that duplicates the plugin's server. This
-was fixed in yschimke/compose-ai-tools#5641, so run `compose-render update`
+was fixed in yschimke/compose-ai-tools#5641, so run `compose-render self-update`
 first. An entry that an older CLI already wrote stays: delete any
 `compose-preview*` entry from `mcpServers` in that file and restart
 Antigravity.
@@ -75,7 +92,7 @@ instead of the new one. List them and kill the old ones, then restart the
 harness:
 
 ```sh
-ps -axo pid=,command= | grep 'compose-preview.*mcp serve'
+ps -axo pid=,command= | grep -E 'compose-(render|preview).*mcp serve'
 ```
 
 ## Cursor MCP App says "Waiting for a preview result…"
@@ -114,23 +131,21 @@ does both.
 
 ## The render does not show my edit
 
-Needs the next compose-preview-server release after 3.78.0, which re-renders
-after the edit notification without a Gradle build (plugin side: #49). Update with
-`compose-render update`. Don't run Gradle yourself, and don't ask the agent to;
-that only slows the loop. If renders still look out of date, clear the server
-cache and restart the harness:
+An up-to-date server re-renders after the edit notification without a Gradle
+build. Update with `compose-render self-update`, which also drops older cached
+servers, and restart the harness. Don't run Gradle yourself, and don't ask the agent to;
+that only slows the loop. If renders still look out of date, clear the whole
+server cache and restart again:
 
 ```sh
 rm -rf ~/.cache/composeai/preview-mcp
 ```
 
-This step is needed until yschimke/compose-ai-tools#5602 ships.
-
 ## The agent greps and reads docs before rendering
 
 A routine "render the `<PreviewName>`" should be one `render_preview` call and
 a short reply. If the agent registers projects, greps for the preview or reads
-skills first, the plugin or server is old. Run `compose-render update`, update
+skills first, the plugin or server is old. Run `compose-render self-update`, update
 the plugin (reinstall in Antigravity), and start a new session.
 
 ## OpenCode config was not updated
@@ -191,8 +206,8 @@ before that change in the
 
 ## Every skill appears twice
 
-The skills are installed twice: `compose-preview` carries `compose-preview` and
-`compose-ui-builder`, and an earlier install added them again from the retired
+The skills are installed twice: the plugins carry their own, and an earlier
+install added them again from the retired
 `compose-skills` bundle, the `yschimke-skills` marketplace or `npx skills add`.
 Uninstall the extra copy; see
 [moving from the split install](../README.md#moving-from-compose-ag-plugin). In

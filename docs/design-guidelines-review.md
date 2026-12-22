@@ -1,32 +1,34 @@
 # Catalog guidelines review across harnesses
 
-Install the `compose-preview` plugin, which carries the canonical skills (or
-`compose-catalogs` on a host with no shell or Java). Requested guidelines
+Install `compose-render` to review your project's previews, or `compose-ui-builder` to
+review UI Builder designs and catalog components. The combined `compose-preview` plugin
+covers both, and `compose-catalogs` covers the second on a host with no shell or Java.
+All of them carry the `compose-design-review` skill. Requested guidelines
 reviews use one
 [checklist in yschimke/skills](https://github.com/yschimke/skills/blob/main/skills/compose-design-review/references/design-guidelines.md),
-packaged with `compose-preview` and linked from `compose-ui-builder` and the
+packaged with each of them and linked from `compose-ui-builder` and the
 optional `compose-preview-review` skill. The rule files stay in the catalogs;
 this repository carries only harness routing and the reviewer allowlist.
 
 Try: **"Review this Wear screen against its catalog design guidelines. Use
 your own model, inspect the required views, and report unchecked rules."**
 For mobile, substitute an adaptive phone/tablet screen. A hosted review needs
-only the hosted server and the `compose-ui-builder` skill (either plugin), not
+only the hosted server and its plugin's skills, not
 Java or a local CLI.
 
 ## Execution by harness
 
 | Harness | Install the checklist | Run the review |
 | --- | --- | --- |
-| Claude Code | `compose-preview@compose-agent-plugins` through the marketplace | Use `design-reviewer` from `compose-preview` when discoverable and delegation is allowed; otherwise follow the checklist in the current context. The packaged agent's allowlist contains local preview guidelines and hosted UI Builder guidelines tools. |
-| Antigravity | `antigravity-install.py` installs `compose-preview`, skills included | Delegate with `invoke_subagent(TypeName="self")`, handing it the packaged `agents/design-reviewer.md` instructions and their review-only boundary (`harness-notes` has the handoff line), or review in the current context. `define_subagent` subagents are not granted plugin MCP servers (#147); whether the packaged reviewer type is is unverified, so `self` is the default until a release run shows it. Call advertised tools through Antigravity's server/tool interface, not Claude-prefixed names. Reinstall copied plugins to update them. |
-| Codex | Enable `compose-preview` from this marketplace | Follow the checklist in the current context unless packaged reviewer discovery is confirmed. Skills and typed tools are sufficient; agent discovery is not a prerequisite. |
+| Claude Code | A plugin above, through the marketplace | Use `design-reviewer`, which ships in `compose-render` and `compose-preview`, when discoverable and delegation is allowed; otherwise follow the checklist in the current context. The combined plugin's agent allows local preview and hosted UI Builder guidelines tools; `compose-render`'s allows only the local ones. |
+| Antigravity | `antigravity-install.py` installs the plugin you name, skills included | Delegate with `invoke_subagent(TypeName="self")`, handing it the packaged `agents/design-reviewer.md` instructions and their review-only boundary (`harness-notes` has the handoff line), or review in the current context. `define_subagent` subagents are not granted plugin MCP servers (#147); whether the packaged reviewer type is is unverified, so `self` is the default until a release run shows it. Call advertised tools through Antigravity's server/tool interface, not Claude-prefixed names. Reinstall copied plugins to update them. |
+| Codex | Enable a plugin above from this marketplace | Follow the checklist in the current context unless packaged reviewer discovery is confirmed. Skills and typed tools are sufficient; agent discovery is not a prerequisite. |
 | Cursor | `cursor-install.py` (optional `--review` for PR-review skills); see [Cursor](cursor.md) | Prefer a local `@Preview` or hosted catalog component first. Use `design-reviewer` when Customize lists it, otherwise the checklist in the current context with `preview_guidelines_prompt` / catalog readers. Treat MCP App emptiness as a host gap; keep the chat image/text. UI Builder subjects are a later pass after preview audit works. Live discovery is part of the [Cursor smoke](cursor.md#smoke-test-preview--audit). |
-| OpenCode | Install `compose-preview` and `compose-ui-builder` with the Skills CLI; run `opencode-install.py` and register MCP as in [OpenCode setup](opencode.md) | Use the installed `design-reviewer` subagent when it is listed, otherwise follow the checklist in the current context. Use discovered server-prefixed tools, or the configured Code Mode interface. No hook or MCP App is required. |
+| OpenCode | Install the skills with the Skills CLI, then run `opencode-install.py`, as in [OpenCode setup](opencode.md) | Use the installed `design-reviewer` subagent when it is listed, otherwise follow the checklist in the current context. Use discovered server-prefixed tools, or the configured Code Mode interface. No hook or MCP App is required. |
 
 A catalog-only install follows the current-context path in every harness.
-Never install a second copy of `design-reviewer` in `compose-catalogs`; duplicate
-agents conflict in Claude Code. The checklist makes that agent optional.
+`compose-ui-builder` and `compose-catalogs` ship no `design-reviewer`: a second copy would
+duplicate the agent in Claude Code. The checklist makes that agent optional.
 
 ## Capabilities and fallback
 
@@ -40,7 +42,7 @@ catalog just because their names look similar.
 | UI Builder prompt/result tools | Read/reuse the latest fresh result, or judge `ui_builder_guidelines_prompt` with the agent's model. Record a requested result at the server home with `ui_builder_record_guidelines` when permitted. |
 | Local preview prompt tool | Judge `preview_guidelines_prompt`, leaving `surface` and `profile` to the preview's manifest entry. A module with no `ui-builder.guidelines.json` gets the default packs for its surface (yschimke/compose-preview-server#1617); on older servers pass the matching catalog (`design-reviewer` lists them). Keep preview verdicts separate from UI Builder records. |
 | Published catalog `guidelines/result` | Read it with the catalog data-product tools. State its freshness and coverage; do not reuse it for override renders. |
-| No guidelines MCP, CLI with a configured provider key | Use the canonical checklist's `compose-preview guidelines` command only for a requested provider run and budget. The reviewer permits that specific command, not unrestricted shell execution. |
+| No guidelines MCP, CLI with a configured provider key | Use the canonical checklist's `guidelines` CLI command only for a requested provider run and budget. The reviewer permits that specific command, not unrestricted shell execution. |
 | No provider key or dedicated guidelines tool | Inspect the catalog rules, source, measured checks and actual render images through available readers/tools. Report manual coverage and any missing evidence. |
 | No required pictures/source or missing rules | Return a partial review and identify unchecked rules or the unavailable rule set; never call the review clean merely because findings are empty. |
 

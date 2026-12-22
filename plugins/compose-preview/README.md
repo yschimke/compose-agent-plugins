@@ -3,8 +3,12 @@
 Iterate on local Jetpack Compose `@Preview` functions with live rendering and
 accessibility checks. The plugin connects your agent to the `compose-preview`
 command-line tool, which renders previews from your own Gradle project on your
-machine, and to the hosted Material 3 and Wear catalogs and UI Builder. It is
-the one plugin a coding agent needs.
+machine, and to the hosted Material 3 and Wear catalogs and UI Builder.
+
+This is the combined plugin. The recommended install is one plugin per tool:
+`compose-render` to render previews, `android-simulator` to run an app and
+`compose-ui-builder` to design from the catalogs. This one stays supported;
+don't install it beside them, because it carries the same servers.
 
 Start at <https://preview.coo.ee/start/>. This folder is generated from
 [`yschimke/compose-agent-plugins`](https://github.com/yschimke/compose-agent-plugins);

@@ -75,13 +75,13 @@ something goes wrong, see [troubleshooting](docs/troubleshooting.md).
 **No shell or Java?** In Claude chat, Cowork or ChatGPT, or to use only the UI
 Builder and the hosted catalogs without a JDK, install `compose-catalogs`
 instead (in Antigravity, `antigravity-install.py --catalogs`), or add the hosted
-MCP server `https://preview.coo.ee/mcp` directly. Don't install both:
-`compose-preview` already carries that server.
+MCP server `https://preview.coo.ee/mcp` directly. Don't add it beside
+`compose-ui-builder` or `compose-preview`, which already carry that server.
 
 ## Plugins
 
-- **`compose-preview`**: the combined plugin, and the install for Antigravity,
-  Cursor and OpenCode. Renders your
+- **`compose-preview`**: the combined plugin, still supported everywhere as an
+  alternative to the targeted ones, never beside them. Renders your
   project's previews through the local `compose-render mcp serve` server and
   reaches the hosted catalogs and UI Builder through `compose-preview-catalog`;
   ships the `compose-preview`, `compose-catalog`, `compose-design-review`,
@@ -103,8 +103,7 @@ MCP server `https://preview.coo.ee/mcp` directly. Don't install both:
     hosted server, the `compose-ui-builder`, `compose-catalog` and
     `compose-design-review` skills). Needs nothing local.
 
-  They are the recommended install in Claude Code and Codex; `compose-preview`
-  stays supported there while they are tried out.
+  They are the recommended install on every host.
 - **`compose-review`** (optional): the `compose-preview-review` and
   `compose-preview-ci` skills, to review Compose UI pull requests and set up CI
   that posts before/after previews. Your agent offers it when it is relevant.
@@ -115,9 +114,17 @@ MCP server `https://preview.coo.ee/mcp` directly. Don't install both:
   the built-in options. Not Compose-specific; see
   [hooks](docs/hooks.md#pr-watch).
 
-What each plugin contains, its hooks and the data it sends are in its README
-under [`plugins/`](plugins/), the [hooks](docs/hooks.md) doc and
-[distribution](docs/distribution.md).
+What each plugin contains and the data it sends are in its README under
+[`plugins/`](plugins/).
+
+## Documentation
+
+| You want to | Read |
+| --- | --- |
+| Install, update or configure a host | [Host setup](docs/host-setup.md) |
+| Fix something | [Troubleshooting](docs/troubleshooting.md) |
+| Know what the hooks do, or change their settings | [Hooks](docs/hooks.md) |
+| Change this repository | [Development](#development), then the [docs index](docs/README.md) |
 
 ## Moving from compose-ag-plugin
 
@@ -128,8 +135,13 @@ in Claude Code `/plugin marketplace remove compose-ag-plugin`, in Codex
 `yschimke/compose-agent-plugins` and reinstall the plugins under
 `@compose-agent-plugins`. In Antigravity, reinstall from the new URLs.
 
-**Moving from the split install.** `compose-preview` now carries the skills and
-the hosted server itself. Uninstall `compose-skills`, `compose-review-skills`
+**Moving from `compose-preview` to the targeted plugins.** Uninstall
+`compose-preview` first, then install the ones you want; both at once load the
+same servers twice. The Antigravity and Cursor installers do this for you when
+you pass `--plugin`.
+
+**Moving from the old skill bundles.** The plugins now carry the skills
+themselves. Uninstall `compose-skills`, `compose-review-skills`
 and `compose-design-skills`, remove the `yschimke-skills` marketplace, and on a
 coding agent uninstall `compose-catalogs`; install `compose-review` if you used
 the review skills. In Antigravity, rerun the installer, which does this for

@@ -1,7 +1,8 @@
 # Repository consolidation
 
-This is a proposal, not a rule. Splitting the agent-facing surfaces per product, which comes before
-step 3, is proposed separately in [product split](product-split.md). It belongs next to compose-ai-tools'
+This is a proposal, not a rule: steps 1 and 2 of the [order](#order) are done, the rest is not
+started here. Splitting the agent-facing surfaces per product, which comes before step 3, is
+under way separately in [product split](product-split.md). It belongs next to compose-ai-tools'
 [`REPOSITORY_LAYERS.md`](https://github.com/yschimke/compose-ai-tools/blob/main/docs/design/REPOSITORY_LAYERS.md).
 It starts here because its first step is in this repository.
 
@@ -21,7 +22,7 @@ taken on 2026-10-04, found little real sharing and a lot of copying.
 - **Repository plumbing is copied four to seven times**: the attribution scan, git hooks,
   release-PR guards, `agent-gradle.sh`, and the `build-logic` convention plugins.
 
-**Version skew:**
+**Version skew** (when this was written; check each repository for its current pins):
 
 | Repository | Contracts | Daemon |
 | --- | --- | --- |

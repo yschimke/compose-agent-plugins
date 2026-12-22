@@ -36,8 +36,8 @@ The same text everywhere; do not invent variants.
   URL `https://preview.coo.ee/mcp`. Only the UI Builder door and [host setup](host-setup.md)
   mention it.
 
-On a host without the targeted plugins, `compose-preview` is the only thing a coding agent
-installs: the `compose-preview`,
+The combined `compose-preview` plugin stays supported on every host, as an alternative to the
+targeted plugins and never beside them. It is the only thing such an agent installs: the `compose-preview`,
 `compose-catalog`, `compose-design-review`, `android-simulator` and `compose-ui-builder` skills
 (the middle three split out of `compose-preview`), the local `compose-preview-mcp` server and the hosted
 `compose-preview-catalog` server. Docs never tell a coding agent to install `compose-catalogs`
@@ -46,13 +46,14 @@ inlined on a front door.
 
 Then: **"Ask your agent to render one of your previews."** That is the whole onboarding.
 
-**Targeted plugins (product split, step 5).** In Claude Code and Codex the recommended install is
-per intent: `compose-render` to render and review previews, `android-simulator` to run an app,
-`compose-ui-builder` to design from the catalogs ([product split](product-split.md)). The README's
-quick start shows that choice. `compose-preview` stays supported and carries no deprecation notice
-until the targeted plugins and upgrades from `compose-preview` have been tried. Cursor's installer takes
-them with `--plugin`; Antigravity and OpenCode keep `compose-preview` until their installers learn
-the targeted plugins.
+**Targeted plugins (product split, step 5).** On every host with a plugin or an installer the
+recommended install is per intent: `compose-render` to render and review previews,
+`android-simulator` to run an app, `compose-ui-builder` to design from the catalogs
+([product split](product-split.md)). Claude Code and Codex take them from the marketplace; the
+Antigravity, Cursor and OpenCode installers take them with `--plugin`, and install the combined
+plugin's pieces without it. `compose-preview` carries no deprecation notice until the targeted
+plugins and upgrades from it have been tried
+([#230](https://github.com/yschimke/compose-agent-plugins/issues/230)).
 
 ## Level 2: cookie trails, not context
 

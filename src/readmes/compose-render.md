@@ -17,9 +17,8 @@ gallery sidecar, the viewer card and the Antigravity rules.
 
 ## Requirements
 
-Java 17, a Gradle project with `@Preview` functions, and the `compose-preview`
-CLI on `PATH` (it becomes `compose-render` in a later release). Install the CLI
-with the
+Java 17, a Gradle project with `@Preview` functions, and the `compose-render`
+CLI, 2.105.0 or later, on `PATH`. Install the CLI with the
 [setup guide](https://github.com/yschimke/skills/blob/main/skills/compose-preview/references/setup.md);
 the plugin's `compose-render-setup` skill walks the agent through it. The
 plugin does not download or install it.
@@ -27,15 +26,15 @@ plugin does not download or install it.
 ## What it contains and runs
 
 - An MCP server entry, `compose-preview-mcp`, that starts
-  `compose-preview mcp serve` from your `PATH` over stdio. It builds and renders
+  `compose-render mcp serve` from your `PATH` over stdio. It builds and renders
   your project locally with Gradle.
 - The `compose-preview` and `compose-design-review` skills, copied unchanged
   from [`yschimke/skills`](https://github.com/yschimke/skills) at the commit
   recorded in this repository's `src/vendor/skills/provenance.json`, the
   `harness-notes` skill and the `compose-render-setup` onboarding skill.
 - A `SessionStart` hook, `scripts/session-start-summary.sh`, that asks the
-  `compose-preview` CLI for its status and reports only fixed status words and
-  counts.
+  CLI (by its older name, `compose-preview`, which it also installs) for its
+  status and reports only fixed status words and counts.
 - A `Stop` hook, `scripts/stop-gate.sh`, that does nothing unless you set
   `COMPOSE_PREVIEW_GATE=1`. When enabled, it runs `git`, `compose-preview show`
   and `compose-preview a11y` on previews in changed Kotlin files, and keeps the
@@ -44,6 +43,9 @@ plugin does not download or install it.
   asking for a render after the agent edits a Compose `*.kt` file. All three
   hooks are described in
   [hooks](https://github.com/yschimke/compose-agent-plugins/blob/main/docs/hooks.md).
+- An Antigravity Auxiliary Pane sidecar, `sidecars/compose-render/sidecar.json`,
+  that shows the preview gallery, and the `antigravity-viewer-card` skill with
+  its viewer bundle in `assets/`.
 - The `design-reviewer` agent.
 
 ## Data it sends

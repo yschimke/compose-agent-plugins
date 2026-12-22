@@ -5,14 +5,23 @@ generates for each listing, and what still needs an account or a person. Every
 file named here is generated from [`src/plugins.json`](../src/plugins.json) by
 `python3 scripts/generate.py`; edit the source, never the output.
 
-The marketplace lists three plugins built here: `compose-preview` (the one
-plugin for coding agents: both MCP servers and the `compose-preview` and
-`compose-ui-builder` skills), `compose-catalogs` (the hosted server and
-`compose-ui-builder`, for hosts with no shell or Java, and the source of the
-registry entry and the ChatGPT app) and the optional, skills-only
-`compose-review`. The generic skills are vendored from yschimke/skills at the
-commit in `src/vendor/skills/provenance.json` (`scripts/update-skills.py`); the
-marketplace no longer lists any plugin from another repository.
+The marketplace lists seven plugins, all built here:
+
+| Plugin | Role |
+| --- | --- |
+| `compose-render`, `android-simulator`, `compose-ui-builder` | The recommended install, one per tool |
+| `compose-preview` | The combined plugin: both MCP servers and the skills of all three |
+| `compose-catalogs` | The hosted server, for hosts with no shell or Java; also the source of the registry entry and the ChatGPT app |
+| `compose-review` | Optional, skills only: pull request review and preview CI |
+| `pr-watch` | Optional, experimental: pull request activity through hooks |
+
+The generic skills are vendored from yschimke/skills at the commit in
+`src/vendor/skills/provenance.json` (`scripts/update-skills.py`); the
+marketplace lists no plugin from another repository.
+
+The per-listing issues were closed as not planned in the October 2026 backlog
+cleanup. That did not submit or verify anything: they remain as runbooks, and
+"Still needs" below is the open work.
 
 | Listing | Issue | Generated here | CI check | Still needs |
 | --- | --- | --- | --- | --- |

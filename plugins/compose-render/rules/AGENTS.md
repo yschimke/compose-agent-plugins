@@ -10,7 +10,7 @@ workflows themselves are in the `compose-preview` and `antigravity-viewer-card` 
   list previews first. A miss names the closest matches; `pending` means call again with the same
   arguments.
 - **No MCP server?** When `compose-preview-mcp` is not enabled or not allowed here, use the CLI
-  from the workspace: `compose-render show --preview <FunctionName> --json` (or `a11y` for
+  from the workspace: `compose-render render --preview <FunctionName> --json` (or `check a11y` for
   accessibility), look at its `pngPath`, and build the card as `antigravity-viewer-card` says.
 - **Library components** (Material 3, Wear) are not this plugin's: they come from the
   `compose-ui-builder` plugin's catalog server. Never write preview files into the person's

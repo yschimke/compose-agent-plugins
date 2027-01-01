@@ -74,6 +74,12 @@ export function isAgentComment(body) {
   return AGENT_MARKERS.some((marker) => body.includes(marker));
 }
 
+/** The reviewer that a "/<name> review" line in a comment asks for, or null. */
+export function requestedReviewer(body) {
+  const match = typeof body === "string" && body.match(/^\/([a-z][a-z0-9-]*) review[ \t]*\r?$/m);
+  return match ? match[1] : null;
+}
+
 function cleanText(value, limit = 240) {
   if (typeof value !== "string") {
     return "";
@@ -91,7 +97,7 @@ function prUrl(repo, number) {
  *
  * Each event has:
  *   - delivery_id: string
- *   - kind: "ci_failed" | "review_comment" | "review" | "comment" | "pr_closed" | "pr_merged" | "pr_opened" | "pr_updated" | "base_pushed"
+ *   - kind: "ci_failed" | "review_comment" | "review" | "comment" | "pr_closed" | "pr_merged" | "pr_opened" | "pr_updated" | "review_requested" | "base_pushed"
  *   - repo: "owner/name"
  *   - pr_number: number | null
  *   - pr_url: string | null
@@ -290,10 +296,26 @@ export function normalizeWebhookEvent(eventName, payload, deliveryId = "") {
       return [];
     }
     const comment = payload.comment || {};
+    const author = comment.user?.login || "unknown";
+    // Checked first, because it is usually an agent that asks.
+    const reviewer = requestedReviewer(comment.body);
+    if (reviewer) {
+      return [
+        {
+          ...base,
+          kind: "review_requested",
+          pr_number: issue.number,
+          pr_url: issue.pull_request?.html_url || prUrl(repo, issue.number),
+          branch: null,
+          head_sha: null,
+          reviewer,
+          summary: `@${author} asked for a ${reviewer} review of pull request #${issue.number}.`,
+        },
+      ];
+    }
     if (isAgentComment(comment.body)) {
       return [];
     }
-    const author = comment.user?.login || "unknown";
     return [
       {
         ...base,

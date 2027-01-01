@@ -78,7 +78,9 @@ falls back to polling GitHub directly via `gh` / `GITHUB_TOKEN`.
 - `GET /events?session_id=...&after=<seq>` — pull queued events (Bearer auth).
 - `GET /stream?session_id=...` or `GET /stream?harness=antigravity` — live SSE
   event stream (Bearer auth). With neither parameter, it streams every event,
-  including `pr_opened` (a pull request was opened or marked ready for review),
-  which session and harness streams leave out. Add `after=<seq>` to get what
+  including two that session and harness streams leave out: `pr_opened` (a pull
+  request was opened or marked ready for review) and `review_requested` (a
+  comment has the line `/<name> review`; the name is in `reviewer`). Anyone who
+  can comment can send the second one, so check who wrote the comment. Add `after=<seq>` to get what
   you missed first.
 - `POST /ack` — advance a session's acknowledged sequence number (Bearer auth).

@@ -29,10 +29,11 @@ function normalizePrUrl(url) {
   };
 }
 
-// Only listeners with no session or harness get these, such as a reviewer of new pull requests. The
-// session that opened a pull request knows already, and a new one must not start for each.
+// Only listeners with no session or harness get these, such as a reviewer of pull requests. The
+// session that opened a pull request or asked for a review knows already, and a new one must not
+// start for each.
 function isForSessions(event) {
-  return event.kind !== "pr_opened";
+  return event.kind !== "pr_opened" && event.kind !== "review_requested";
 }
 
 function matchesWatch(event, watch) {

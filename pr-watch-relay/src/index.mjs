@@ -130,6 +130,9 @@ function renderSetupDonePage(appData, origin) {
   const appUrl = appData?.html_url || "https://github.com/settings/apps";
   const installUrl = appData?.html_url ? `${appData.html_url}/installations/new` : appUrl;
   const webhookSecret = appData?.webhook_secret || "";
+  // Without a name, wrangler asks for one outside pr-watch-relay/, and the app's name looks right there.
+  const host = new URL(origin).hostname;
+  const worker = host.endsWith(".workers.dev") ? host.split(".")[0] : "pr-watch-relay";
   return `<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><title>PR Watch Relay — Finish Setup</title></head>
@@ -139,10 +142,10 @@ function renderSetupDonePage(appData, origin) {
   This secret is shown once and is <strong>not stored</strong> by the worker.</p>
   <ol>
     <li>Save the webhook secret to your Cloudflare Worker (this also locks <code>/setup</code>):
-      <pre style="background:#f4f4f5; padding:0.75rem; overflow-x:auto;">printf '%s' '${escapeHtml(webhookSecret)}' | npx wrangler secret put GITHUB_WEBHOOK_SECRET</pre>
+      <pre style="background:#f4f4f5; padding:0.75rem; overflow-x:auto;">printf '%s' '${escapeHtml(webhookSecret)}' | npx wrangler secret put GITHUB_WEBHOOK_SECRET --name ${escapeHtml(worker)}</pre>
     </li>
     <li>Generate and save your agent bearer token (if you haven't already):
-      <pre style="background:#f4f4f5; padding:0.75rem; overflow-x:auto;">openssl rand -hex 32 | npx wrangler secret put PR_WATCH_RELAY_TOKEN</pre>
+      <pre style="background:#f4f4f5; padding:0.75rem; overflow-x:auto;">openssl rand -hex 32 | npx wrangler secret put PR_WATCH_RELAY_TOKEN --name ${escapeHtml(worker)}</pre>
     </li>
     <li>Install your app on the repositories you want to watch:
       <a href="${escapeHtml(installUrl)}">${escapeHtml(installUrl)}</a>

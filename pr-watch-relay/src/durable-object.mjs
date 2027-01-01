@@ -29,7 +29,16 @@ function normalizePrUrl(url) {
   };
 }
 
+// Only listeners with no session or harness get these, such as a reviewer of new pull requests. The
+// session that opened a pull request knows already, and a new one must not start for each.
+function isForSessions(event) {
+  return event.kind !== "pr_opened";
+}
+
 function matchesWatch(event, watch) {
+  if (!isForSessions(event)) {
+    return false;
+  }
   const eventRepo = (event.repo || "").toLowerCase();
   const eventUrl = event.pr_url ? normalizePrUrl(event.pr_url)?.url : null;
   const eventBranch = event.branch || null;
@@ -146,6 +155,9 @@ export class PrWatchHub {
   }
 
   isClaimed(event) {
+    if (!isForSessions(event)) {
+      return true;
+    }
     for (const watch of this.watches.values()) {
       if (matchesWatch(event, watch)) {
         return true;

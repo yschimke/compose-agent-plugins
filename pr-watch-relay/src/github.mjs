@@ -91,7 +91,7 @@ function prUrl(repo, number) {
  *
  * Each event has:
  *   - delivery_id: string
- *   - kind: "ci_failed" | "review_comment" | "review" | "comment" | "pr_closed" | "pr_merged" | "pr_updated" | "base_pushed"
+ *   - kind: "ci_failed" | "review_comment" | "review" | "comment" | "pr_closed" | "pr_merged" | "pr_opened" | "pr_updated" | "base_pushed"
  *   - repo: "owner/name"
  *   - pr_number: number | null
  *   - pr_url: string | null
@@ -325,6 +325,19 @@ export function normalizeWebhookEvent(eventName, payload, deliveryId = "") {
           summary: merged
             ? `Pull request #${pr.number} merged into ${pr.base?.ref || "base"}.`
             : `Pull request #${pr.number} closed without merging.`,
+        },
+      ];
+    }
+    if (payload.action === "opened" || payload.action === "ready_for_review") {
+      return [
+        {
+          ...base,
+          kind: "pr_opened",
+          pr_number: pr.number,
+          pr_url: pr.html_url || prUrl(repo, pr.number),
+          branch: pr.head?.ref || null,
+          head_sha: pr.head?.sha || null,
+          summary: `Pull request #${pr.number} ${payload.action === "opened" ? "opened" : "marked ready for review"}.`,
         },
       ];
     }

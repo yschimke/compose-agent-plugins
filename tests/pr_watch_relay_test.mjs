@@ -123,6 +123,43 @@ test("normalizeWebhookEvent handles CI failures, review comments, agent markers,
   assert.equal(basePush[0].kind, "base_pushed");
 });
 
+test("opened and ready pull requests reach unfiltered listeners only", async () => {
+  const env = makeEnv();
+  const auth = { Authorization: "Bearer tok_test", "content-type": "application/json" };
+  const call = (path, init = {}) =>
+    worker.fetch(new Request(`https://relay.example${path}`, { headers: auth, ...init }), env);
+  const url = "https://github.com/o/r/pull/7";
+  await call("/watch", {
+    method: "POST",
+    body: JSON.stringify({
+      session_id: "s1",
+      harness: "antigravity",
+      prs: [url],
+      branches: [{ repo: "o/r", branch: "agent/x" }],
+    }),
+  });
+
+  for (const action of ["opened", "ready_for_review", "edited", "synchronize"]) {
+    const body = JSON.stringify({
+      action,
+      repository: { full_name: "o/r" },
+      pull_request: { number: 7, html_url: url, head: { ref: "agent/x", sha: "abc" } },
+    });
+    await call("/webhook", {
+      method: "POST",
+      headers: { "X-GitHub-Event": "pull_request", "X-Hub-Signature-256": signBody(body, "whsec_test") },
+      body,
+    });
+  }
+
+  const kinds = async (query) => (await (await call(`/events?${query}`)).json()).events.map((e) => e.kind);
+  assert.deepEqual(await kinds(""), ["pr_opened", "pr_opened", "pr_updated"]);
+  assert.deepEqual(await kinds("after=2"), ["pr_updated"]);
+  assert.deepEqual(await kinds("session_id=s1"), ["pr_updated"]);
+  assert.deepEqual(await kinds("harness=antigravity&unclaimed=true"), ["pr_updated"]);
+  assert.deepEqual(await kinds("harness=other&unclaimed=true"), []);
+});
+
 test("worker end-to-end: /watch, signed /webhook, /events, /ack, and /stream SSE", async () => {
   const env = makeEnv();
 

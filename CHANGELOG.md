@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.24.0](https://github.com/yschimke/compose-agent-plugins/compare/v0.23.0...v0.24.0) (2027-01-01)
+
+
+### Features
+
+* pass on newly opened pull requests from the PR watch relay ([#275](https://github.com/yschimke/compose-agent-plugins/issues/275)) ([8244b8d](https://github.com/yschimke/compose-agent-plugins/commit/8244b8d26f67c6d63d5b02981e539744d4366697))
+* pass on review requests from the PR watch relay ([#277](https://github.com/yschimke/compose-agent-plugins/issues/277)) ([ad10b91](https://github.com/yschimke/compose-agent-plugins/commit/ad10b91e1ef98309d5fba6bfdc4ceb1c50b4548e))
+
+
+### Bug Fixes
+
+* **compose-render:** use the current command names in the Antigravity rules ([#272](https://github.com/yschimke/compose-agent-plugins/issues/272)) ([ec8bee1](https://github.com/yschimke/compose-agent-plugins/commit/ec8bee14a9778f523538696293dfcac919af93b5))
+* name the Worker in the relay setup page's commands ([#276](https://github.com/yschimke/compose-agent-plugins/issues/276)) ([97ca0f5](https://github.com/yschimke/compose-agent-plugins/commit/97ca0f55f923abccc3aedc0f1e8330b8990a1ad9))
+* vendor yschimke/skills at cd63706a12a2 ([#269](https://github.com/yschimke/compose-agent-plugins/issues/269)) ([d2f901a](https://github.com/yschimke/compose-agent-plugins/commit/d2f901aec18648efee46e95fcca69e2a4640444d))
+
 ## [0.23.0](https://github.com/yschimke/compose-agent-plugins/compare/v0.22.0...v0.23.0) (2026-12-20)
 
 

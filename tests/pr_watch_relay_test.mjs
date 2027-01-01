@@ -307,6 +307,9 @@ test("self-hosted /setup and /setup/done work only before GITHUB_WEBHOOK_SECRET 
     const doneHtml = await doneRes.text();
     assert.match(doneHtml, /alice-pr-watch/);
     assert.match(doneHtml, /whsec_generated_once/);
+    // The Worker's name, not the app's.
+    assert.match(doneHtml, /secret put GITHUB_WEBHOOK_SECRET --name alice-relay</);
+    assert.match(doneHtml, /secret put PR_WATCH_RELAY_TOKEN --name alice-relay</);
     assert.match(doneHtml, /https:\/\/github\.com\/apps\/alice-pr-watch\/installations\/new/);
   } finally {
     globalThis.fetch = originalFetch;

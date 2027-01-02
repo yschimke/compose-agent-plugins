@@ -1,10 +1,10 @@
 {
   "$comment": "Written by scripts/update-skills.py. Do not edit the vendored skills; scripts/check_generated.py checks them against this file.",
-  "commit": "cd63706a12a2b467c259c9af8949e3876a810ca7",
+  "commit": "f5da16eb927ade61fa1f33e2d11a0b13f94602e2",
   "files": {
     "android-simulator/SKILL.md": {
       "mode": "100644",
-      "sha256": "b9e2a579d1f3c87cfaae5954bf1517b59c764aadd3020d71a41c580f8263c2ee"
+      "sha256": "629716f4ebb55096996b68ed135694bdde3980c826e09234f15eeb07fc1dac3a"
     },
     "android-simulator/references/simulator-iterate.md": {
       "mode": "100644",
@@ -20,7 +20,7 @@
     },
     "android-simulator/references/simulator-remote.md": {
       "mode": "100644",
-      "sha256": "9a18139ff8d76f330c6967f57670fc5f5d50a9fa178d9dd0f7aef3a8abcd7940"
+      "sha256": "79bb256065111e862ea1d584061bb24a71d1a28f3d545d2ef056b0163d13617b"
     },
     "android-simulator/references/simulator-store-screenshots.md": {
       "mode": "100644",
@@ -36,7 +36,7 @@
     },
     "android-simulator/references/simulator.md": {
       "mode": "100644",
-      "sha256": "afef17ae04c645a0184d9fb8255f67320924baa80f7c906d249c9dbb9648f1b1"
+      "sha256": "ca397218964c15effa095edcf54865b40a007bbf8deced00e3356f90f89ab097"
     },
     "compose-catalog/SKILL.md": {
       "mode": "100644",
@@ -56,11 +56,11 @@
     },
     "compose-design-review/references/a11y.md": {
       "mode": "100644",
-      "sha256": "5ebd4a2844f5ee89c58c34d9e0c9aa14579850a72d9c2826aafe9483da133b37"
+      "sha256": "1e4234e70f963154d0264173b7792f47c8b490da1744a559e04a575d376d2d34"
     },
     "compose-design-review/references/design-guidelines.md": {
       "mode": "100644",
-      "sha256": "897d1494d122edc0807d781817fe8a3a56c345cd371b8a27758b159545bb799e"
+      "sha256": "c4042fd71ceb47957d9e1b82bc4588d484c3fa549c929a0eab4feb3c4c775235"
     },
     "compose-preview-ci/SKILL.md": {
       "mode": "100644",
